@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kasir Nusantara — Game Minimarket 2.5D</title>
+<title>Kasir Nusa — Simulasi Jadi Kasir</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;background:#1a2436;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif}
@@ -17,7 +17,7 @@
 <script>
 'use strict';
 /* ============================================================
-   KASIR NUSANTARA — game kasir minimarket 2.5D
+   KASIR NUSA — Simulasi Jadi Kasir (game kasir minimarket 2.5D)
    Satu file, tanpa aset luar, canvas, WebAudio.
    Bagian: 1 Util & Data | 2 Save | 3 Audio | 4 State & Logika
            5 Render 2.5D | 6 Input | 7 Loop & Layar
@@ -172,7 +172,7 @@ const STR={
  bonus_taken_lbl:{id:'🎁 Bonus harian sudah diambil hari ini',en:'🎁 Daily bonus already claimed today'},
  savecode_btn:{id:'💾 Kode Save',en:'💾 Save Code'},sound_on:{id:'🔊 Suara: Nyala',en:'🔊 Sound: On'},sound_off:{id:'🔇 Suara: Mati',en:'🔇 Sound: Off'},
  kid_btn_on:{id:'🧒 Mode Anak: NYALA 🎉',en:'🧒 Kids Mode: ON 🎉'},kid_btn_off:{id:'🧒 Mode Anak: Mati',en:'🧒 Kids Mode: Off'},
- footer:{id:'v1.3 • santai tapi seru 😄',en:'v1.3 • relaxed but fun 😄'},
+ footer:{id:'v1.3.1 • santai tapi seru 😄',en:'v1.3.1 • relaxed but fun 😄'},
  area_0:{id:'Warung Kecil',en:'Small Stall'},area_1:{id:'Minimarket',en:'Minimarket'},area_2:{id:'Supermarket Mini',en:'Mini Supermarket'},
  door_in:{id:'MASUK',en:'ENTER'},freezer:{id:'FREEZER',en:'FREEZER'},
  shop_title:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},
@@ -1244,8 +1244,8 @@ function drawLobby(){
  const areaIdx=Math.min(4,Math.floor((selDay-1)/12));
  drawStore(areaIdx);
  rr(0,0,W,56,0,'#22314d');
- txt('🏪 KASIR NUSANTARA',196,20,19,'#ffd76a','center',true);
- txt(S.lang==='EN'?'Be the fastest & friendliest cashier!':'Jadilah kasir tercepat & teramah se-Indonesia!',196,42,11,'#cfe3ff','center');
+ txt('🏪 KASIR NUSA',196,20,19,'#ffd76a','center',true);
+ txt(S.lang==='EN'?'Cashier Simulation':'Simulasi Jadi Kasir',196,42,11,'#cfe3ff','center');
  btn(352,8,60,30,'🌐 '+S.lang,'lang',{color:'#3a4f75',size:12});
  // lencana VIP
  rr(318,40,94,14,7,'#8a6d1a');txt('👑 VIP '+vipLevel(),365,47,9,'#ffd76a','center',true);
