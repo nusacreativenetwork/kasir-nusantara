@@ -172,7 +172,7 @@ const STR={
  bonus_taken_lbl:{id:'🎁 Bonus harian sudah diambil hari ini',en:'🎁 Daily bonus already claimed today'},
  savecode_btn:{id:'💾 Kode Save',en:'💾 Save Code'},sound_on:{id:'🔊 Suara: Nyala',en:'🔊 Sound: On'},sound_off:{id:'🔇 Suara: Mati',en:'🔇 Sound: Off'},
  kid_btn_on:{id:'🧒 Mode Anak: NYALA 🎉',en:'🧒 Kids Mode: ON 🎉'},kid_btn_off:{id:'🧒 Mode Anak: Mati',en:'🧒 Kids Mode: Off'},
- footer:{id:'v1.3.1 • santai tapi seru 😄',en:'v1.3.1 • relaxed but fun 😄'},
+ footer:{id:'v1.3.2 • santai tapi seru 😄',en:'v1.3.2 • relaxed but fun 😄'},
  area_0:{id:'Warung Kecil',en:'Small Stall'},area_1:{id:'Minimarket',en:'Minimarket'},area_2:{id:'Supermarket Mini',en:'Mini Supermarket'},
  door_in:{id:'MASUK',en:'ENTER'},freezer:{id:'FREEZER',en:'FREEZER'},
  shop_title:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},
@@ -1244,6 +1244,11 @@ function drawLobby(){
  const areaIdx=Math.min(4,Math.floor((selDay-1)/12));
  drawStore(areaIdx);
  rr(0,0,W,56,0,'#22314d');
+ // v1.3.2: latar SOLID di belakang tumpukan menu. Dulu menu digambar langsung di atas
+ // adegan toko penuh (rak/freezer/kasir/belt/KANTONG) -> teks tenggelam & bertumpuk.
+ // Strip atas (dinding + papan nama toko, y 56..104) tetap terlihat sbg pemanis.
+ rr(0,104,W,H-104,0,'#22314d');
+ ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(0,104,W,2);
  txt('🏪 KASIR NUSA',196,20,19,'#ffd76a','center',true);
  txt(S.lang==='EN'?'Cashier Simulation':'Simulasi Jadi Kasir',196,42,11,'#cfe3ff','center');
  btn(352,8,60,30,'🌐 '+S.lang,'lang',{color:'#3a4f75',size:12});
@@ -1260,17 +1265,19 @@ function drawLobby(){
  if(locked)txt(t('area_locked',{area:t('area_'+dc.area)}),210,218,10,'#c0392b','center',true);
  else if(dc.promo)txt(t('promo_line'),210,218,12,'#e2543e','center',true);
  btn(88,224,244,44,locked?t('buy_in_shop'):'▶ '+t('play')+' — '+t('hud_day').toUpperCase()+' '+selDay,'play',{color:locked?'#c0392b':'#2a9d4f',size:locked?14:17});
- // pilih hari (putar ulang hari yg sudah terbuka)
- btn(46,282,44,36,'◀','dayprev',{color:'#546a7a'});
- btn(330,282,44,36,'▶','daynext',{color:'#546a7a',dis:selDay>=S.day});
- txt(t('choose_day',{sel:selDay,max:S.day}),210,300,13,'#22314d','center',true);
+ // pilih hari (putar ulang hari yg sudah terbuka) — v1.3.2: panel putih sendiri,
+ // dulu teks & panahnya melayang di atas rak/freezer adegan toko
+ panel(42,280,336,42);
+ btn(48,283,40,36,'◀','dayprev',{color:'#546a7a'});
+ btn(332,283,40,36,'▶','daynext',{color:'#546a7a',dis:selDay>=S.day});
+ txt(t('choose_day',{sel:selDay,max:S.day}),210,301,13,'#22314d','center',true);
  btn(46,332,158,42,t('shop_btn'),'shop',{color:'#2a6ad4',size:14});
  btn(216,332,158,42,t('profile_btn'),'profile',{color:'#9b59d0',size:14});
  btn(46,386,158,42,t('missions_btn'),'missions',{color:'#f07d18',size:14});
  btn(216,386,158,42,t('howto_btn'),'howto',{color:'#546a7a',size:14});
  const today=new Date().toDateString();
  if(S.lastBonus!==today)btn(46,440,328,42,t('bonus_daily'),'bonus',{color:'#e8a00c',size:15});
- else txt(t('bonus_taken_lbl'),210,462,12,'#22314d','center');
+ else txt(t('bonus_taken_lbl'),210,462,12,'#ffd76a','center',true); // v1.3.2: emas di atas latar solid (dulu gelap di atas belt conveyor -> tak terbaca)
  btn(46,494,104,38,t('savecode_btn'),'savecode',{color:'#546a7a',size:11});
  btn(158,494,124,38,S.sound?t('sound_on'):t('sound_off'),'sound',{color:'#546a7a',size:11});
  btn(290,494,124,38,S.music?t('music_on'):t('music_off'),'music',{color:'#546a7a',size:11});
