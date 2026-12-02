@@ -24,10 +24,18 @@
    ============================================================ */
 
 /* ---------------- 1. UTIL & DATA ---------------- */
-const W=420,H=640;
+const W=420; let H=640; // v1.4.0: tinggi logis DINAMIS — lebar tetap 420, tinggi mengikuti rasio layar HP (min 640)
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 let RS=1; // skala render hi-dpi: canvas digambar pd resolusi fisik layar (anti burem)
-function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';const dpr=Math.min(window.devicePixelRatio||1,3);RS=Math.max(1,s*dpr);cv.width=Math.round(W*RS);cv.height=Math.round(H*RS);}
+function fit(){
+ // v1.4.0 LAYAR PENUH: canvas memenuhi viewport TANPA letterbox & tanpa distorsi —
+ // H dihitung dari rasio layar nyata (HP tinggi 1080x2400 -> H=924), adegan melebar ke bawah.
+ H=Math.max(640,Math.min(1000,Math.round(W*innerHeight/Math.max(1,innerWidth))));
+ const s=Math.min(innerWidth/W,innerHeight/H);
+ cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';
+ const dpr=Math.min(window.devicePixelRatio||1,3);RS=Math.max(1,s*dpr);
+ cv.width=Math.round(W*RS);cv.height=Math.round(H*RS);
+}
 addEventListener('resize',fit);fit();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -57,6 +65,13 @@ const ITEMS=[
  {n:'Pocari Sweat',ne:'Pocari Sweat',p:80,c:'#4fc3e8',t:'POCARI',sh:'sport'},
  {n:'Beng-Beng',ne:'Beng-Beng',p:25,c:'#7a3b12',t:'BENGBENG',sh:'choco'},
  {n:'Susu Kental Manis',ne:'Sweetened Milk',p:95,c:'#e8b93b',t:'SKM',sh:'canMilk'},
+ // v1.4.0: produk LANTAI 2 (fl:2 — hanya muncul di keranjang bila Lantai 2 sudah dibeli)
+ {n:'Susu Bear Brand',ne:'Bear Brand Milk',p:95,c:'#f2e3c2',t:'BEAR',sh:'can',fl:2},
+ {n:'Kopi Good Day',ne:'Good Day Coffee',p:60,c:'#f07d18',t:'GOODDAY',sh:'sachet',fl:2},
+ {n:'Biskuit Oreo',ne:'Oreo Biscuits',p:90,c:'#2a4d9b',t:'OREO',sh:'biscuit',fl:2},
+ {n:'Tuna Kaleng',ne:'Canned Tuna',p:160,c:'#2a9d8f',t:'TUNA',sh:'can',fl:2},
+ {n:'Teh Pucuk Harum',ne:'Teh Pucuk Tea',p:50,c:'#3fbf72',t:'PUCUK',sh:'bottleSq',fl:2},
+ {n:'Permen Kopiko',ne:'Kopiko Candy',p:20,c:'#7a3b12',t:'KOPIKO',sh:'strip',fl:2},
 ];
 const NAMES=['Bu Sari','Pak Budi','Mbak Rina','Mas Andi','Bu Tini','Pak Haji','Mbak Dewi','Mas Rizki','Bu Ani','Pak Joko','Mbak Putri','Mas Dimas','Bu Ratna','Pak Agus','Mbak Sinta'];
 const SKIN_TONES=['#f2c79b','#e0aa72','#c98a54','#a86a3c'];
@@ -96,6 +111,7 @@ const EXPANSIONS=[
  {price:5000},
  {price:15000},
  {price:40000},
+ {price:35000}, // v1.4.0: LANTAI 2 (prestise, setelah jalur kasir 2) — harga vs EKONOMI BARU (margin 45%): ~3,5 hari pendapatan late-game kotor
 ];
 /* Avatar profil: yg terkunci dibuka dgn memiliki skin kasir yg cocok (aturan seri) */
 const AVATARS=[
@@ -145,13 +161,13 @@ function buyEmployee(id){
  const price=priceOf(e.cost);if(S.coins<price)return false;
  S.coins-=price;S.staff[id]=1;saveGame();return true;
 }
-const MISSIONS=[
- {id:'serve10',goal:10,stat:'served',reward:300},
- {id:'serve50',goal:50,stat:'served',reward:900},
- {id:'serve150',goal:150,stat:'served',reward:2400},
- {id:'combo5',goal:5,stat:'bestCombo',reward:350},
- {id:'combo10',goal:10,stat:'bestCombo',reward:1000},
- {id:'earn20000',goal:20000,stat:'earned',reward:1200},
+const MISSIONS=[ // v1.4.0 nerf: hadiah dipangkas ~45%
+ {id:'serve10',goal:10,stat:'served',reward:175},
+ {id:'serve50',goal:50,stat:'served',reward:500},
+ {id:'serve150',goal:150,stat:'served',reward:1300},
+ {id:'combo5',goal:5,stat:'bestCombo',reward:200},
+ {id:'combo10',goal:10,stat:'bestCombo',reward:550},
+ {id:'earn20000',goal:20000,stat:'earned',reward:650},
 ];
 
 /* ---------------- 1b. BAHASA (ID/EN) ---------------- */
@@ -168,11 +184,11 @@ const STR={
  choose_day:{id:'Pilih hari: {sel} / {max}',en:'Pick a day: {sel} / {max}'},
  shop_btn:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},profile_btn:{id:'👤 Profil',en:'👤 Profile'},
  missions_btn:{id:'🎯 Misi',en:'🎯 Missions'},howto_btn:{id:'📖 Cara Main',en:'📖 How to Play'},
- bonus_daily:{id:'🎁 Bonus Harian: +250 koin!',en:'🎁 Daily Bonus: +250 coins!'},
+ bonus_daily:{id:'🎁 Bonus Harian: +{n} koin!',en:'🎁 Daily Bonus: +{n} coins!'},
  bonus_taken_lbl:{id:'🎁 Bonus harian sudah diambil hari ini',en:'🎁 Daily bonus already claimed today'},
  savecode_btn:{id:'💾 Kode Save',en:'💾 Save Code'},sound_on:{id:'🔊 Suara: Nyala',en:'🔊 Sound: On'},sound_off:{id:'🔇 Suara: Mati',en:'🔇 Sound: Off'},
  kid_btn_on:{id:'🧒 Mode Anak: NYALA 🎉',en:'🧒 Kids Mode: ON 🎉'},kid_btn_off:{id:'🧒 Mode Anak: Mati',en:'🧒 Kids Mode: Off'},
- footer:{id:'v1.3.2 • santai tapi seru 😄',en:'v1.3.2 • relaxed but fun 😄'},
+ footer:{id:'v1.4.0 • santai tapi seru 😄',en:'v1.4.0 • relaxed but fun 😄'},
  area_0:{id:'Warung Kecil',en:'Small Stall'},area_1:{id:'Minimarket',en:'Minimarket'},area_2:{id:'Supermarket Mini',en:'Mini Supermarket'},
  door_in:{id:'MASUK',en:'ENTER'},freezer:{id:'FREEZER',en:'FREEZER'},
  shop_title:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},
@@ -193,9 +209,11 @@ const STR={
  gacha_win:{id:'Dapat skin: {name}! 🎉',en:'You got: {name}! 🎉'},gacha_full:{id:'Semua skin sudah punya! Kembali 50 🪙',en:'You own every skin! 50 🪙 back'},
  exp_title:{id:'🏠 Perluas Toko',en:'🏠 Expand Store'},exp_buy:{id:'Perluas',en:'Expand'},exp_done:{id:'✔ Sudah diperluas',en:'✔ Expanded'},
  exp_next:{id:'Ekspansi {n}',en:'Expansion {n}'},
- exp_1_d:{id:'Buka Area SUPERMARKET (hari 37-48) • +1 lorong rak & pojok buah • +1 pelanggan bersamaan • +2 pelanggan/hari',en:'Unlocks SUPERMARKET area (days 37-48) • +1 shelf aisle & produce corner • +1 customer at once • +2 customers/day'},
- exp_2_d:{id:'Buka Area HYPERMARKET MINI (hari 49-60) • +dinding kulkas minuman • +1 pelanggan bersamaan • kesabaran +awet • tip +5%',en:'Unlocks MINI HYPERMARKET area (days 49-60) • +drink fridge wall • +1 customer at once • patience lasts longer • tips +5%'},
- exp_3_d:{id:'+jalur kasir 2 (antrian 2 lajur) • +2 pelanggan/hari • tip +12%',en:'+checkout lane 2 (two-lane queue) • +2 customers/day • tips +12%'},
+ exp_1_d:{id:'Buka Area SUPERMARKET (hari 37-48) • +1 lorong rak & pojok buah • +1 pelanggan bersamaan • +2 pelanggan/hari (total)',en:'Unlocks SUPERMARKET area (days 37-48) • +1 shelf aisle & produce corner • +1 customer at once • +2 customers/day (total)'},
+ exp_2_d:{id:'Buka Area HYPERMARKET MINI (hari 49-60) • +dinding kulkas minuman • +1 pelanggan bersamaan • +3 pelanggan/hari (total) • kesabaran +awet • tip +5%',en:'Unlocks MINI HYPERMARKET area (days 49-60) • +drink fridge wall • +1 customer at once • +3 customers/day (total) • patience lasts longer • tips +5%'},
+ exp_3_d:{id:'+jalur kasir 2 (antrian 2 lajur) • +5 pelanggan/hari (total) • tip +12%',en:'+checkout lane 2 (two-lane queue) • +5 customers/day (total) • tips +12%'},
+ exp_4_d:{id:'Buka LANTAI 2 • tangga + rak & 6 produk baru di atas • pelanggan bisa belanja di lantai 2 lalu turun ke kasir • +6 pelanggan/hari (total) • tip +12%',en:'Unlocks FLOOR 2 • stairs + shelves & 6 new products upstairs • customers shop upstairs then come down to the register • +6 customers/day (total) • tips +12%'},
+ fl_serve_hint:{id:'⬇ Turun ke Lantai 1 untuk melayani di kasir',en:'⬇ Go down to Floor 1 to serve at the register'},
  area_locked:{id:'🔒 {area} terkunci — beli Perluas Toko di Shop dulu ya!',en:'🔒 {area} is locked — buy a Store Expansion in the Shop first!'},
  buy_in_shop:{id:'🔒 Beli di Shop',en:'🔒 Buy in Shop'},
  exp_toast:{id:'Toko diperluas! Ekspansi {n} ✔',en:'Store expanded! Expansion {n} ✔'},
@@ -280,7 +298,7 @@ function itemName(it){return (S_REF&&S_REF.lang==='EN'&&it.ne)?it.ne:it.n;}
 /* ---------------- 2. SAVE (localStorage + kode save) ---------------- */
 const SAVE_KEY='KASIR_NUSANTARA_SAVE_V1';
 function defSave(){return{
- name:'Kasir Hebat',coins:120,day:1,stars:{},sound:true,music:true,kidMode:false,lang:'ID',expansion:0,avatar:'kasir',title:'',frame:'struk',
+ name:'Kasir Hebat',coins:120,day:1,stars:{},sound:true,music:true,kidMode:false,lang:'ID',expansion:0,avatar:'kasir',title:'',frame:'struk',pid:'',
  upg:{scanner:0,comfy:0,belt:0,decor:0},staff:{},
  cashierSkins:['polos'],cashierSkin:'polos',
  storeSkins:['modern'],storeSkin:'modern',
@@ -305,24 +323,70 @@ function migrateSave(p){
 let S=defSave();
 S_REF=S;
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
-function loadGame(){try{const d=localStorage.getItem(SAVE_KEY);if(d){const p=migrateSave(JSON.parse(d));S=Object.assign(defSave(),p);S.upg=Object.assign(defSave().upg,p.upg||{});S.stats=Object.assign(defSave().stats,p.stats||{});S_REF=S;}}catch(e){}}
+function loadGame(){try{const d=localStorage.getItem(SAVE_KEY);if(d){const p=sanitizeSave(migrateSave(JSON.parse(d)));if(p){S=p;S_REF=S;}}}catch(e){}}
 loadGame();
 /* Foto profil upload: HANYA di localStorage device ini (kunci terpisah), TIDAK ikut kode save */
 let PHOTO=null,photoImg=null;
 function loadPhoto(){try{PHOTO=localStorage.getItem('KASIR_FOTO')||null;if(PHOTO){photoImg=new Image();photoImg.src=PHOTO;}}catch(e){}}
 loadPhoto();
 function exportCode(){return 'KASIR1-'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));}
+/* BUGFIX (hunt BUG-3): validasi tipe per field terhadap bentuk defSave().
+   Kode JSON-valid bertipe rusak (mis. cashierSkins: 5) dulu diterima lalu membuat
+   drawShop crash & save rusak menetap. Kini: field bertipe salah diganti default-nya,
+   akar yang rusak (bukan objek / coins bukan angka) ditolak TANPA menyentuh save lama. */
+function sanitizeSave(p){
+ if(typeof p!=='object'||p===null||Array.isArray(p))return null;
+ if(typeof p.coins!=='number'||!isFinite(p.coins))return null;
+ const d=defSave(),o={};
+ const num=(v,df)=>(typeof v==='number'&&isFinite(v))?v:df;
+ for(const k of Object.keys(d)){
+   const dv=d[k],v=p[k];
+   if(!(k in p)){o[k]=dv;continue;}
+   if(Array.isArray(dv))o[k]=Array.isArray(v)?v.filter(x=>typeof x==='string'):dv;
+   else if(dv&&typeof dv==='object'){
+     if(v&&typeof v==='object'&&!Array.isArray(v)){const oo={};for(const sk of Object.keys(v))oo[sk]=num(v[sk],typeof dv[sk]==='number'?dv[sk]:0);o[k]=Object.assign({},dv,oo);}
+     else o[k]=dv;
+   }
+   else if(typeof dv==='number')o[k]=num(v,dv);
+   else if(typeof dv==='string')o[k]=typeof v==='string'?v:dv;
+   else if(typeof dv==='boolean')o[k]=typeof v==='boolean'?v:dv;
+   else o[k]=dv;
+ }
+ o.coins=Math.max(0,Math.floor(o.coins));
+ o.day=Math.min(60,Math.max(1,Math.floor(o.day)||1));
+ o.expansion=Math.min(EXPANSIONS.length,Math.max(0,Math.floor(o.expansion)||0));
+ o.totalStars=Math.max(0,Math.floor(o.totalStars)||0);
+ return o;
+}
 function importCode(code){
  try{code=code.trim();if(!code.startsWith('KASIR1-'))return false;
-  const p=migrateSave(JSON.parse(decodeURIComponent(escape(atob(code.slice(7))))));
-  if(typeof p!=='object'||p===null||!('coins' in p))return false;
-  S=Object.assign(defSave(),p);S.upg=Object.assign(defSave().upg,p.upg||{});S.stats=Object.assign(defSave().stats,p.stats||{});S_REF=S;saveGame();return true;
+  const raw=JSON.parse(decodeURIComponent(escape(atob(code.slice(7)))));
+  const p=sanitizeSave(migrateSave(raw)); // migrasi id lama dulu, lalu validasi tipe
+  if(!p)return false; // ditolak: save lama TIDAK tertimpa
+  S=p;S_REF=S;selDay=S.day;saveGame();return true; // selDay ikut diselaraskan (hunt S-1)
  }catch(e){return false;}
 }
 
 /* ---------------- 3. AUDIO (WebAudio, tanpa file) ---------------- */
-let AC=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+let AC=null,AUDIO_TOUCHED=false;
+function ac(){
+ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}
+ // v1.3.4: resume untuk SEMUA state selain 'running'. Cek lama hanya 'suspended' —
+ // di Android konteks bisa parkir di 'interrupted' (fokus audio diambil sistem/notifikasi)
+ // atau resume pertama (cold start PWA, sebelum browser memberi aktivasi) tidak mempan,
+ // dan TIDAK ADA jalur lain yang mencoba lagi -> game bisu total satu sesi penuh walau
+ // toggle Musik/Suara tetap 'Nyala' (itu cuma flag save). Promise resume yg ditolak ditelan.
+ if(AC&&AC.state!=='running'){try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+ return AC;
+}
+function ensureAudio(){AUDIO_TOUCHED=true;try{ac();}catch(e){}}
+function onEvt(tg,ev,fn,opt){try{if(tg&&tg.addEventListener)tg.addEventListener(ev,fn,opt);}catch(e){}}
+// v1.3.4: buka kunci audio dari interaksi pertama DI MANA SAJA (fase capture di window,
+// mendahului handler canvas), bukan cuma pointerdown canvas; pulihkan juga saat kembali
+// dari background / tab lain / jendela kembali fokus.
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>onEvt(window,ev,ensureAudio,{capture:true,passive:true}));
+onEvt(document,'visibilitychange',()=>{try{if(!document.hidden)ensureAudio();}catch(e){}});
+onEvt(window,'focus',ensureAudio);
 function tone(f,t0,d,type,vol,force){
  if(!S.sound&&!force)return;const a=ac();if(!a)return;
  const o=a.createOscillator(),g=a.createGain();
@@ -331,29 +395,41 @@ function tone(f,t0,d,type,vol,force){
  g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+t0+d);
  o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d);
 }
-const sndScan=()=>{tone(1180,0,0.07,'square',0.06);};
-const sndPop=()=>{tone(520,0,0.06,'sine',0.09);};
-const sndError=()=>{tone(160,0,0.18,'sawtooth',0.07);};
-const sndCoin=()=>{tone(990,0,0.08,'square',0.06);tone(1320,0.07,0.12,'square',0.06);};
-const sndKaching=()=>{tone(784,0,0.09,'triangle',0.1);tone(988,0.08,0.09,'triangle',0.1);tone(1319,0.16,0.16,'triangle',0.1);};
-const sndHappy=()=>{tone(660,0,0.08,'sine',0.08);tone(880,0.08,0.12,'sine',0.08);};
-const sndAngry=()=>{tone(300,0,0.12,'sawtooth',0.06);tone(220,0.1,0.18,'sawtooth',0.06);};
-const sndDoor=()=>{tone(1319,0,0.09,'sine',0.045);tone(1760,0.08,0.14,'sine',0.045);}; // bel pintu pelanggan masuk
-const sndJingle=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*0.09,0.16,'triangle',0.07));}; // jingle hari selesai
+const sndScan=()=>{tone(1180,0,0.07,'square',0.1);};
+const sndPop=()=>{tone(520,0,0.06,'sine',0.12);};
+const sndError=()=>{tone(160,0,0.18,'sawtooth',0.1);};
+const sndCoin=()=>{tone(990,0,0.08,'square',0.1);tone(1320,0.07,0.12,'square',0.1);};
+const sndKaching=()=>{tone(784,0,0.09,'triangle',0.13);tone(988,0.08,0.09,'triangle',0.13);tone(1319,0.16,0.16,'triangle',0.13);};
+const sndHappy=()=>{tone(660,0,0.08,'sine',0.11);tone(880,0.08,0.12,'sine',0.11);};
+const sndAngry=()=>{tone(300,0,0.12,'sawtooth',0.09);tone(220,0.1,0.18,'sawtooth',0.09);};
+const sndDoor=()=>{tone(1319,0,0.09,'sine',0.08);tone(1760,0.08,0.14,'sine',0.08);}; // bel pintu pelanggan masuk
+const sndJingle=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*0.09,0.16,'triangle',0.1));}; // jingle hari selesai
 /* --- Musik latar prosedural (WebAudio): loop pop supermarket ceria, volume pelan --- */
-const MUS={step:0,next:0};
+const MUS={step:0,next:0,lastTry:0};
 const MUS_CHORDS=[[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]];
 const MUS_MEL=[523,587,659,784,659,587,523,440,440,523,587,659,587,523,440,392];
 function musicTick(){
- if(!S.music||!AC||AC.state!=='running')return;
+ if(!S.music)return;
+ // v1.3.4: jangan bisu selamanya kalau konteks belum 'running'. Dulu fungsi ini langsung
+ // return bila AC belum jalan & tidak pernah membuat/meresume konteks — satu kali gagal
+ // buka kunci = musik mati permanen. Sekarang: buat konteks bila user sudah pernah
+ // berinteraksi, dan coba resume berkala dari loop (setelah ada tap pertama, browser
+ // mengizinkan resume dari sini). Volume juga dinaikkan: gain lama 0.016-0.028 terukur
+ // hanya ≈ -45 dBFS — praktis tak terdengar dari speaker HP.
+ if(!AC){if(!AUDIO_TOUCHED)return;ac();if(!AC)return;}
+ if(AC.state!=='running'){
+   const nw=performance.now();
+   if(!MUS.lastTry||nw-MUS.lastTry>600){MUS.lastTry=nw;ac();}
+   return;
+ }
  if(screen!=='lobby'&&screen!=='play'&&screen!=='dayend')return;
  const now=AC.currentTime;
  if(!MUS.next)MUS.next=now+0.1;
  while(MUS.next<now+0.35){
    const st=MUS.step,bar=Math.floor(st/8)%4,ch=MUS_CHORDS[bar],t0=MUS.next-now;
-   if(st%8===0)ch.forEach(f=>tone(f,t0,1.5,'triangle',0.016,1));
-   if(st%2===0)tone(ch[0]/2,t0,0.4,'sine',0.028,1); // bass
-   const m=MUS_MEL[st%16];if(m)tone(m,t0,0.22,'sine',0.02,1); // melodi
+   if(st%8===0)ch.forEach(f=>tone(f,t0,1.5,'triangle',0.045,1));
+   if(st%2===0)tone(ch[0]/2,t0,0.4,'sine',0.06,1); // bass
+   const m=MUS_MEL[st%16];if(m)tone(m,t0,0.22,'sine',0.06,1); // melodi
    MUS.step++;MUS.next+=0.21;
  }
 }
@@ -364,22 +440,32 @@ let buttons=[];
 let toast=null; // {text,t}
 function showToast(t){toast={text:t,t:2.6};}
 
+/* Target koin sesi yang BERLAKU (Mode Anak: 55%) — satu-satunya sumber kebenaran,
+   dipakai startDay() DAN tampilan lobi (hunt BUG-7: lobi dulu menampilkan angka mentah). */
+function sessionTarget(cfg){return S.kidMode?Math.round(cfg.target*0.55):cfg.target;}
 function dayConfig(d){
  const area=Math.min(4,Math.floor((d-1)/12)); // 5 area x 12 hari = 60 hari
  const promo=(d%5===0);
  let customers=5+Math.floor(((d-1)%12)*0.7)+area*2; if(promo)customers+=3;
  customers+=EXP_BONUS[S.expansion||0].cust; // Perluas Toko: +pelanggan per hari
  customers=Math.min(customers,20);
- const target=Math.round(customers*560*(1+area*0.08)*(promo?1.35:1));
+ const target=Math.round(customers*300*(1+area*0.08)*(promo?1.25:1)); // v1.4.0: diskalakan ke ekonomi margin baru (promo 1.25: terukur adil utk hari promo awal)
  const drain=(0.55+d*0.035)*(promo?1.35:1); // % kesabaran per detik (pelanggan aktif)
  return{area,promo,customers,target,drain};
 }
 /* Efek Perluas Toko per level ekspansi (0..3) — coexist dgn area: fixture ditambah di area mana pun */
-const EXP_BONUS=[{cap:0,cust:0,tip:0},{cap:1,cust:2,tip:0},{cap:2,cust:3,tip:0.05},{cap:2,cust:5,tip:0.12}];
+const EXP_BONUS=[{cap:0,cust:0,tip:0},{cap:1,cust:2,tip:0},{cap:2,cust:3,tip:0.05},{cap:2,cust:5,tip:0.12},{cap:2,cust:6,tip:0.12}];
 function expBonus(){return EXP_BONUS[S.expansion||0]||EXP_BONUS[0];}
+/* v1.4.0 LANTAI 2: dimiliki bila ekspansi level 4 terbeli. Tangga di sisi kanan toko —
+   titik transit semua aktor (pelanggan & pegawai) antar lantai; koordinat sama di kedua lantai. */
+function floor2Owned(){return (S.expansion||0)>=4;}
+const STAIRS={x:376,y:256};
+function stockOf(fl){return fl===2?G.shelfStock2:G.shelfStock;}
 function buyExpansion(){
  const lv=S.expansion||0;if(lv>=EXPANSIONS.length)return false;
- const price=EXPANSIONS[lv].price;if(S.coins<price)return false;
+ // BUGFIX (hunt BUG-1): tagih priceOf() (termasuk diskon VIP) — SAMA dengan harga yang
+ // ditampilkan tombol di tab Perluas. Dulu harga penuh ditagih diam-diam.
+ const price=priceOf(EXPANSIONS[lv].price);if(S.coins<price)return false;
  S.coins-=price;S.expansion=lv+1;saveGame();return true;
 }
 function upgLvl(id){return S.upg[id]||0;}
@@ -406,16 +492,21 @@ function makeNumOpts(correct,step){
 let G=null; // game state saat bermain
 function newCustomer(cfg){
  const kid=!!(G&&G.kid);
- const pool=kid?ITEMS.filter(i=>i.p<=150&&i.p%10===0):ITEMS; // Mode Anak: harga bulat ribuan & tetap kecil
+ const allItems=floor2Owned()?ITEMS:ITEMS.filter(i=>!i.fl); // produk lantai 2 hanya muncul bila Lantai 2 dimiliki
+ const pool=kid?allItems.filter(i=>i.p<=150&&i.p%10===0):allItems; // Mode Anak: harga bulat ribuan & tetap kecil
  const nItems=kid?irnd(2,6):irnd(3,5)+Math.min(3,Math.floor(cfg.customers/6))+irnd(0,2);
  const items=[];
- for(let i=0;i<nItems;i++){const b=pick(pool);items.push({n:b.n,ne:b.ne,p:b.p,c:b.c,t:b.t,sh:b.sh,scanned:false,priceCheck:false,pcTaps:0,x:0,y:0,anim:0,s:1});}
+ for(let i=0;i<nItems;i++){const b=pick(pool);items.push({n:b.n,ne:b.ne,p:b.p,c:b.c,t:b.t,sh:b.sh,fl:b.fl||0,scanned:false,priceCheck:false,pcTaps:0,x:0,y:0,anim:0,s:1});}
  // 18% peluang ada barang tanpa barcode (cek harga) — tidak di Mode Anak
  if(!kid&&Math.random()<0.18){const it=pick(items);it.priceCheck=true;}
+ // v1.4.0: keranjang berisi produk lantai 2 -> belanja di atas dulu, lalu turun ke kasir.
+ // (fl WAJIB ikut di-copy ke item keranjang — tanpa itu shopFl tak pernah 2.)
+ const shopFl=(floor2Owned()&&items.some(i=>i.fl===2))?2:1;
  const pts=[];const nPts=irnd(1,3);
- for(let i=0;i<nPts;i++)pts.push({x:rnd(46,300),y:pick([242,294])});
+ const rowsY=shopFl===2?[230,282]:[242,294]; // titik berhenti di depan rak lantai tujuan
+ for(let i=0;i<nPts;i++)pts.push({x:rnd(46,300),y:pick(rowsY)});
  return{
-  name:pick(NAMES),skin:pick(SKIN_TONES),shirt:pick(SHIRTS),
+  name:pick(NAMES),skin:pick(SKIN_TONES),shirt:pick(SHIRTS),fl:1,shopFl,
   items,patience:100,state:'browse',x:34,y:186,scale:0.66,seed:Math.random()*10,waitT:0,
   browsePts:pts,browseIdx:0,browseT:rnd(0.8,1.9),tx:pts[0].x,ty:pts[0].y,
   total:items.reduce((s,i)=>s+i.p,0),paid:false,changeEvent:false,bill:0,mood:1,
@@ -431,9 +522,11 @@ function startDay(d){
     scanCd:0,receipt:[],particles:[],floaters:[],payAnim:0,
     changeOpts:null,msg:'',msgT:0,over:false,stars:0,beltShake:0,
     kid:!!S.kidMode,quiz:null,changeGuide:null,countQuizDone:false,
-    shelfStock:100,shelfTaps:0,spill:null,spillT:rnd(20,35),autoT:0,cs:{x:380,y:210,cleanT:0},mgrT:rnd(25,40),mgrDone:false,
-    stocker:{x:60,y:242,tx:300,ty:242,skin:pick(SKIN_TONES)}};
- if(G.kid)G.cfg.target=Math.round(G.cfg.target*0.55); // Mode Anak: target koin lebih ramah
+    shelfStock:100,shelfStock2:100,viewFloor:1,shelfTaps:0,spill:null,spillT:rnd(20,35),autoT:0,cs:{x:380,y:210,cleanT:0,tx:300,ty:368,pauseT:0,moving:false,fl:1},mgrT:rnd(25,40),mgrDone:false,
+    mgr:{x:392,y:206,tx:392,ty:206,wp:0,pauseT:2,moving:false},
+    k2:{x:52,y:354,tx:52,ty:354,pauseT:1.5,moving:false,workT:0},
+    stocker:{x:60,y:242,tx:300,ty:242,skin:pick(SKIN_TONES),mode:'walk',workT:0,pauseT:0,moving:false,fl:1}};
+ if(G.kid)G.cfg.target=sessionTarget(G.cfg); // Mode Anak: target koin lebih ramah
  screen='play';
  return true;
 }
@@ -471,14 +564,27 @@ function updateCustomers(dt){
  if(!G)return;
  for(const c of G.queue){
    if(c.state==='browse'){
-     const dx=c.tx-c.x,dy=c.ty-c.y,dist=Math.hypot(dx,dy);
-     if(dist<8){ // sampai di rak: berhenti sebentar, lihat-lihat
-       c.browseT-=(G.shelfStock<=0&&!kidOn())?dt*0.55:dt; // rak kosong: browsing lebih lama (mode normal)
-       if(c.browseT<=0){G.shelfStock=Math.max(0,G.shelfStock-rnd(3,7));c.browseIdx++;
-         if(c.browseIdx>=c.browsePts.length){c.state='toqueue';}
-         else{const p=c.browsePts[c.browseIdx];c.tx=p.x;c.ty=p.y;c.browseT=rnd(0.8,1.9);}
-       }
-     }else{c.x+=dx*Math.min(1,dt*2.4);c.y+=dy*Math.min(1,dt*2.4);}
+     if(c.fl!==c.shopFl){ // v1.4.0: transit tangga menuju lantai tempat dia belanja
+       const dx=STAIRS.x-c.x,dy=STAIRS.y-c.y,dist=Math.hypot(dx,dy);
+       if(dist<10)c.fl=c.shopFl;
+       else{c.x+=dx*Math.min(1,dt*2.4);c.y+=dy*Math.min(1,dt*2.4);}
+     }else{
+       const dx=c.tx-c.x,dy=c.ty-c.y,dist=Math.hypot(dx,dy);
+       if(dist<8){ // sampai di rak: berhenti sebentar, lihat-lihat
+         c.browseT-=(stockOf(c.fl)<=0&&!kidOn())?dt*0.55:dt; // rak kosong: browsing lebih lama (mode normal)
+         if(c.browseT<=0){
+           if(c.fl===2)G.shelfStock2=Math.max(0,G.shelfStock2-rnd(3,7));else G.shelfStock=Math.max(0,G.shelfStock-rnd(3,7));
+           c.browseIdx++;
+           if(c.browseIdx>=c.browsePts.length){c.state=c.fl===2?'down':'toqueue';} // selesai di atas -> turun dulu
+           else{const p=c.browsePts[c.browseIdx];c.tx=p.x;c.ty=p.y;c.browseT=rnd(0.8,1.9);}
+         }
+       }else{c.x+=dx*Math.min(1,dt*2.4);c.y+=dy*Math.min(1,dt*2.4);}
+     }
+   }
+   if(c.state==='down'){ // v1.4.0: turun tangga, lalu ikut antrian kasir di lantai 1
+     const dx=STAIRS.x-c.x,dy=STAIRS.y-c.y,dist=Math.hypot(dx,dy);
+     if(dist<10){c.fl=1;c.state='toqueue';}
+     else{c.x+=dx*Math.min(1,dt*2.4);c.y+=dy*Math.min(1,dt*2.4);}
    }
    if(c.tx!==undefined&&(c.state==='queue'||c.state==='register'||c.state==='toqueue')){
      c.x+=(c.tx-c.x)*Math.min(1,dt*4);c.y+=(c.ty-c.y)*Math.min(1,dt*4);c.scale+=(c.ts-c.scale)*Math.min(1,dt*4);
@@ -497,9 +603,14 @@ function updateCustomers(dt){
  G.queue=G.queue.filter(c=>!(c.state==='leave'&&c.x>W+60));
 }
 function customerAngry(c){
+ // BUGFIX (hunt BUG-2): batalkan event milik pelanggan ini SEBELUM state berubah.
+ // Cek lama memakai activeCust() SETELAH state='leave' -> tak pernah benar, overlay
+ // kembalian jadi yatim & jawaban benar "menghidupkan" pelanggan yang sudah kabur.
+ if(G.changeOpts&&G.changeOpts.cust===c)G.changeOpts=null;
+ if(G.quiz&&G.quiz.cust===c)G.quiz=null;
+ if(G.changeGuide&&G.changeGuide.cust===c)G.changeGuide=null;
  c.state='leave';c.mood=-1;G.angry++;G.hearts--;G.combo=0;
  sndAngry();addFloater(c.x,c.y-70,t('floater_left'),'#e23b3b');
- if(G.changeOpts&&activeCust()===c)G.changeOpts=null;
  if(G.hearts<=0)endDay(false);
 }
 function addFloater(x,y,text,color){G.floaters.push({x,y,text,color,t:1.4});}
@@ -585,12 +696,17 @@ function tapCoin(v){
  if(g.sum===g.target){G.changeGuide=null;S.stats.changeOk=(S.stats.changeOk||0)+1;sndHappy();addPraise(210,296);addConfetti(210,330);finishPayment(g.cust);}
  else if(g.sum>g.target){g.sum=0;sndPop();showToast(t('toast_over'));}
 }
+/* v1.4.0 NERF EKONOMI: koin dari register = MARGIN keuntungan (45% dari total belanja),
+   bukan total belanja penuh — dulu 100% + tip besar membuat koin terlalu mudah.
+   Tip juga dipangkas (12%, promo x1.25, combo maks +30%). Target hari diturunkan
+   proporsional di dayConfig (560 -> 300/pelanggan) agar hari tetap bisa dimenangkan. */
+const MARGIN=0.45;
 function finishPayment(c,auto){
  const frac=clamp(c.patience/100,0,1);
- const comboMult=auto?1:1+Math.min(0.5,G.combo*0.03);
- let tip=Math.round(c.total*0.22*frac*comboMult*tipFactor()*(G.cfg.promo?1.5:1));
+ const comboMult=auto?1:1+Math.min(0.3,G.combo*0.02);
+ let tip=Math.round(c.total*0.12*frac*comboMult*tipFactor()*(G.cfg.promo?1.25:1));
  if(auto)tip=Math.round(tip*0.5); // Kasir Kedua: tip setengah (tertulis di kartu toko)
- const gain=c.total+tip;
+ const gain=Math.round(c.total*MARGIN)+tip;
  G.coins+=gain;S.coins+=gain;S.stats.earned+=gain;
  c.state='leave';c.mood=1;G.served++;G.happy++;S.stats.served++;S.stats.happy++;
  G.payAnim=0.6;sndKaching();setTimeout(sndCoin,120);
@@ -615,23 +731,54 @@ function endDay(won){
  if(won&&G.day>=S.day){S.day=Math.min(60,G.day+1);}
  S.totalStars=Object.values(S.stars).reduce((a,b)=>a+b,0);
  try{let lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');
-  // dedupe: satu nama = satu entri dgn rekor TERBAIK (bintang, lalu koin)
-  const mine={name:S.name,stars:S.totalStars,earned:S.stats.earned};
-  const ex=lb.find(e=>e.name===S.name);
-  if(!ex)lb.push(mine);
-  else if(mine.stars>ex.stars||(mine.stars===ex.stars&&mine.earned>ex.earned)){ex.stars=mine.stars;ex.earned=mine.earned;}
-  const seen={};lb=lb.filter(e=>{if(seen[e.name])return false;seen[e.name]=1;return true;});
+  // BUGFIX (hunt BUG-4): dedupe per IDENTITAS STABIL (pid), bukan string nama —
+  // ganti nama dulu menciptakan entri ganda utk pemain yang sama. Entri warisan
+  // tanpa pid dgn nama lama dibersihkan; entri warisan bernama sama diadopsi.
+  if(!S.pid){S.pid='p'+Math.floor(Math.random()*1e12).toString(36)+Date.now().toString(36);saveGame();}
+  const mine={pid:S.pid,name:S.name,stars:S.totalStars,earned:S.stats.earned};
+  let ex=lb.find(e=>e.pid&&e.pid===S.pid)||lb.find(e=>!e.pid&&e.name===S.name);
+  if(!ex){lb.push(mine);ex=mine;}
+  else{ex.pid=S.pid;ex.name=S.name;if(mine.stars>ex.stars||(mine.stars===ex.stars&&mine.earned>ex.earned)){ex.stars=mine.stars;ex.earned=mine.earned;}}
+  lb=lb.filter(e=>e.pid===S.pid||e.pid||e.name===S.name); // buang alias nama lama tanpa pid
+  const seen={};lb=lb.filter(e=>{const k=e.pid||('n:'+e.name);if(seen[k])return false;seen[k]=1;return true;});
   lb.sort((a,b)=>b.stars-a.stars||b.earned-a.earned);
   localStorage.setItem('KASIR_LB',JSON.stringify(lb.slice(0,10)));}catch(e){}
  saveGame();
  if(st>0)sndJingle();
  screen='dayend';
 }
-/* --- Pegawai: kasir kedua, restock, cleaning, manager --- */
+/* --- Pegawai: kasir kedua, restock, cleaning, manager ---
+   v1.4.0: pegawai BERGERAK & bekerja secara visual (bukan patung diam):
+   restock menyusuri lorong & berhenti mengisi rak, CS patroli & menghampiri tumpahan,
+   kasir kedua berjaga di konter jalur 2 / jalan santai di sekitar antrian,
+   manager berkeliling toko mengawasi. Restock & CS bisa naik ke Lantai 2 via tangga. */
+function staffWalk(p,dt,k){ // lerp proporsional khas game ini; true bila sudah sampai
+ const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+ if(d<7){p.moving=false;return true;}
+ const f=Math.min(1,dt*k);p.x+=dx*f;p.y+=dy*f;p.moving=true;return false;
+}
+const CS_PATROL=[[70,368],[180,388],[300,368],[372,300],[372,215],[240,330]];
+const MGR_ROUTE=[[392,206],[372,300],[300,368],[150,368],[90,330],[210,330]];
 function staffLogic(dt){
- // Restock: stok rak pulih otomatis pelan-pelan
- if(S.staff.restock)G.shelfStock=Math.min(100,G.shelfStock+dt*7);
- // Kasir Kedua: scan otomatis pelanggan antrian ke-2 (jalur 2), 1 barang / 2.2 dtk
+ // --- Staff Restock: jalan di lorong, berhenti di rak -> stok lantainya terisi selama dia bekerja ---
+ if(S.staff.restock&&G.stocker){
+   const st=G.stocker;
+   const tFl=floor2Owned()?(G.shelfStock2<G.shelfStock?2:1):1; // lantai dgn stok lebih rendah didahulukan
+   if(st.mode==='work'){
+     st.moving=false;st.workT-=dt;
+     if(st.fl===2)G.shelfStock2=Math.min(100,G.shelfStock2+dt*38);else G.shelfStock=Math.min(100,G.shelfStock+dt*38);
+     if(st.workT<=0||stockOf(st.fl)>=100){st.mode='pause';st.pauseT=rnd(0.4,0.9);}
+   }else if(st.mode==='pause'){
+     st.moving=false;st.pauseT-=dt;
+     if(st.pauseT<=0){st.mode='walk';st.tx=pick([rnd(40,110),rnd(230,310)]);st.ty=pick([242,294]);}
+   }else if(st.fl!==tFl){ // pindah lantai lewat tangga
+     st.tx=STAIRS.x;st.ty=STAIRS.y;
+     if(staffWalk(st,dt,2.0)){st.fl=tFl;st.tx=pick([rnd(40,110),rnd(230,310)]);st.ty=pick([242,294]);}
+   }else if(staffWalk(st,dt,1.9)){
+     st.mode=stockOf(st.fl)<100?'work':'pause';st.workT=1.4;st.pauseT=rnd(0.5,1.0);
+   }
+ }
+ // --- Kasir Kedua: scan otomatis pelanggan antrian ke-2 (jalur 2), 1 barang / 2.2 dtk ---
  if(S.staff.kasir2&&(S.expansion||0)>=3){
    G.autoT+=dt;
    const serving=G.queue.filter(c=>c.state==='queue'||c.state==='register');
@@ -639,24 +786,62 @@ function staffLogic(dt){
    if(target&&G.autoT>=2.2){
      G.autoT=0;
      const it=target.items.find(i=>!i.scanned);
-     if(it){it.scanned=true;it.anim=0.0001;sndScan();addFloater(target.x,target.y-64,'🤖 bip!','#2a6ad4');}
+     if(it&&it.priceCheck&&it.pcTaps<3){
+       // BUGFIX (hunt BUG-5): jalur 2 ikut proses cek-harga 3 tahap (dulu instan &
+       // statistik priceChecks tak pernah naik utk pelanggan jalur 2)
+       it.pcTaps++;sndPop();addFloater(target.x,target.y-64,'🏷️ '+it.pcTaps+'/3','#2a6ad4');if(G.k2)G.k2.workT=0.45;
+       if(it.pcTaps>=3){it.priceCheck=false;S.stats.priceChecks=(S.stats.priceChecks||0)+1;}
+     }
+     else if(it){it.scanned=true;it.anim=0.0001;sndScan();addFloater(target.x,target.y-64,'🤖 bip!','#2a6ad4');if(G.k2)G.k2.workT=0.45;}
      if(target.items.every(i=>i.scanned))finishPayment(target,true);
    }
+   // posisinya hidup: berjaga di konter jalur 2 saat melayani; selain itu jalan santai
+   // konter <-> tepi antrian, berhenti sejenak di tiap titik.
+   const k2=G.k2;
+   if(k2){
+     if(k2.workT>0)k2.workT-=dt;
+     if(target){k2.tx=52;k2.ty=354;staffWalk(k2,dt,3);}
+     else if(k2.pauseT>0){k2.pauseT-=dt;k2.moving=false;}
+     else if(staffWalk(k2,dt,1.7)){
+       if(Math.hypot(k2.x-52,k2.y-354)<10){k2.tx=168;k2.ty=330;k2.pauseT=rnd(0.8,1.4);}
+       else{k2.tx=52;k2.ty=354;k2.pauseT=rnd(1.6,2.6);}
+     }
+   }
  }
- // Tumpahan: muncul sesekali; CS jalan membersihkan, tanpa CS pemain tap 2x (di input)
- if(!G.spill){G.spillT-=dt;if(G.spillT<=0){G.spill={x:rnd(120,330),y:rnd(350,395),taps:0};G.spillT=rnd(30,50);}}
- else if(S.staff.cleaning){
-   const cs=G.cs,dx=G.spill.x-cs.x,dy=G.spill.y-cs.y,dist=Math.hypot(dx,dy);
-   if(dist>14){cs.x+=dx*Math.min(1,dt*2.6);cs.y+=dy*Math.min(1,dt*2.6);cs.cleanT=0;}
-   else{cs.cleanT+=dt;
-     if(cs.cleanT>=1.5){if(kidOn())addConfetti(G.spill.x,G.spill.y);addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;}}
+ // --- Tumpahan: muncul sesekali (bisa di Lantai 2); CS menghampiri & membersihkan ---
+ if(!G.spill){G.spillT-=dt;if(G.spillT<=0){G.spill={x:rnd(120,330),y:rnd(350,395),taps:0,fl:(floor2Owned()&&Math.random()<0.45)?2:1};G.spillT=rnd(30,50);}}
+ if(S.staff.cleaning&&G.cs){
+   const cs=G.cs;
+   if(cs.tx===undefined){cs.tx=cs.x;cs.ty=cs.y;cs.pauseT=0;} // save sesi lama / objek parsial
+   if(G.spill&&(G.spill.fl||1)!==(cs.fl||1)){ // tumpahan di lantai lain: ke tangga dulu
+     cs.tx=STAIRS.x;cs.ty=STAIRS.y;cs.cleanT=0;
+     if(staffWalk(cs,dt,2.2))cs.fl=G.spill.fl||1;
+   }
+   else if(G.spill){
+     const dx=G.spill.x-cs.x,dy=G.spill.y-cs.y,dist=Math.hypot(dx,dy);
+     if(dist>14){cs.x+=dx*Math.min(1,dt*2.6);cs.y+=dy*Math.min(1,dt*2.6);cs.cleanT=0;cs.moving=true;}
+     else{cs.moving=false;cs.cleanT+=dt;
+       if(cs.cleanT>=1.5){if(kidOn())addConfetti(G.spill.x,G.spill.y);addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;cs.tx=70;cs.ty=368;cs.pauseT=0;}}
+   }
+   else{ // tidak ada tumpahan: patroli pelan keliling lantai tempat dia berada
+     if(cs.pauseT>0){cs.pauseT-=dt;cs.moving=false;}
+     else if(staffWalk(cs,dt,1.5)){const nx=pick(CS_PATROL);cs.tx=nx[0];cs.ty=nx[1];cs.pauseT=rnd(0.8,1.8);}
+   }
  }
- // Manager: sekali sehari, motivasi saat >=2 pelanggan menunggu
- if(S.staff.manager&&!G.mgrDone){
-   G.mgrT-=dt;
-   const waiting=G.queue.filter(c=>c.state==='queue'||c.state==='register');
-   if(G.mgrT<=0&&waiting.length>=2){G.mgrDone=true;for(const c of waiting)c.patience=Math.min(100,c.patience+20);
-     addFloater(210,240,t('motivasi'),'#9b59d0');sndHappy();}
+ // --- Manager: berkeliling toko mengawasi (rute titik-titik lantai 1, berhenti sejenak) ---
+ if(S.staff.manager){
+   const mg=G.mgr;
+   if(mg){
+     if(mg.pauseT>0){mg.pauseT-=dt;mg.moving=false;}
+     else if(staffWalk(mg,dt,1.4)){mg.wp=(mg.wp+1)%MGR_ROUTE.length;mg.tx=MGR_ROUTE[mg.wp][0];mg.ty=MGR_ROUTE[mg.wp][1];mg.pauseT=rnd(1.2,2.2);}
+   }
+   // motivasi: sekali sehari saat >=2 pelanggan menunggu (efek sama, kini dari posisi manager)
+   if(!G.mgrDone){
+     G.mgrT-=dt;
+     const waiting=G.queue.filter(c=>c.state==='queue'||c.state==='register');
+     if(G.mgrT<=0&&waiting.length>=2){G.mgrDone=true;for(const c of waiting)c.patience=Math.min(100,c.patience+20);
+       addFloater(mg?mg.x:210,mg?mg.y-52:240,t('motivasi'),'#9b59d0');sndHappy();}
+   }
  }
 }
 function updatePlay(dt){
@@ -667,7 +852,10 @@ function updatePlay(dt){
  if(G.payAnim>0)G.payAnim-=dt;
  if(G.beltShake>0)G.beltShake-=dt;
  spawnLogic(dt);updateCustomers(dt);
- if(G.stocker){const st=G.stocker;st.x+=(st.tx-st.x)*Math.min(1,dt*1.6);st.y+=(st.ty-st.y)*Math.min(1,dt*1.6);
+ // NPC pembawa dus keliling lorong — hanya saat Staff Restock BELUM direkrut
+ // (bila sudah direkrut, geraknya diatur staffLogic dgn mode walk/work antar lantai)
+ if(G.stocker&&!S.staff.restock){const st=G.stocker;st.moving=Math.hypot(st.tx-st.x,st.ty-st.y)>=8;
+   st.x+=(st.tx-st.x)*Math.min(1,dt*1.6);st.y+=(st.ty-st.y)*Math.min(1,dt*1.6);
    if(Math.hypot(st.tx-st.x,st.ty-st.y)<8){st.tx=st.tx>200?rnd(40,110):rnd(230,310);st.ty=pick([242,294]);}}
  for(const c of G.queue)for(const it of c.items)if(it.anim>0&&it.anim<1)it.anim=Math.min(1,it.anim+dt*3.2);
  for(const p of G.particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;}
@@ -681,12 +869,13 @@ function updatePlay(dt){
 function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}}
 function txt(s,x,y,size,color,align,bold){ctx.fillStyle=color||'#222';ctx.font=(bold?'bold ':'')+size+'px "Segoe UI",system-ui,sans-serif';ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
 let SCY=0,CLIPY=null; // konteks scroll: saat menggambar konten ter-scroll, SCY=offset & CLIPY={y0,y1} area layar
+let BOY=0; // v1.4.0: offset-y hitbox saat sebuah blok digambar dgn ctx.translate(0,BOY) (jangkar bawah layar penuh)
 function btn(x,y,w,h,label,id,opts){
  opts=opts||{};const dis=opts.dis;
  rr(x,y,w,h,10,dis?'#9aa3ad':(opts.color||'#2a9d4f'));
  if(opts.border){ctx.strokeStyle=opts.border;ctx.lineWidth=2;ctx.stroke();}
  txt(label,x+w/2,y+h/2,opts.size||16,'#fff','center',true);
- const sy=y-SCY; // koordinat layar (setelah scroll)
+ const sy=y+BOY-SCY; // koordinat layar (setelah scroll / jangkar bawah)
  if(CLIPY&&(sy+h<CLIPY.y0||sy>CLIPY.y1))return; // di luar viewport scroll: jangan daftarkan hitbox
  buttons.push({x,y:sy,w,h,id,dis:!!dis,arg:opts.arg});
 }
@@ -695,8 +884,54 @@ const scrollY={shop:0,profile:0,avatar:0};
 let scrollMax={shop:0,profile:0,avatar:0};
 function clampScroll(k){scrollY[k]=clamp(scrollY[k],0,scrollMax[k]||0);}
 function scrollBy(dy){const k=(screen==='shop'||screen==='profile'||screen==='avatar')?screen:null;if(k){scrollY[k]+=dy;clampScroll(k);}}
-function regBtn(x,y,w,h,id,arg){const sy=y-SCY;if(CLIPY&&(sy+h<CLIPY.y0||sy>CLIPY.y1))return;buttons.push({x,y:sy,w,h,id,dis:false,arg});}
+function regBtn(x,y,w,h,id,arg){const sy=y+BOY-SCY;if(CLIPY&&(sy+h<CLIPY.y0||sy>CLIPY.y1))return;buttons.push({x,y:sy,w,h,id,dis:false,arg});}
 function themeId(){return S.storeSkin||'modern';}
+/* v1.4.0: tangga ke Lantai 2 di sisi kanan toko (digambar di kedua lantai; titik transit STAIRS di tengahnya) */
+function drawStairs(up){
+ ctx.fillStyle='rgba(0,0,0,0.15)';ctx.beginPath();ctx.ellipse(382,300,40,6,0,0,7);ctx.fill();
+ for(let i=0;i<6;i++){const sy=280-i*14;rr(350,sy,64,11,i%2?'#8a97a5':'#aeb9c4');rr(350,sy,64,3,1,'rgba(255,255,255,0.35)');}
+ ctx.strokeStyle='#546a7a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(347,288);ctx.lineTo(347,200);ctx.stroke();
+ rr(350,176,64,19,5,'#2a6ad4');txt(up?'⬆ LANTAI 2':'⬇ LANTAI 1',382,186,9,'#fff','center',true);
+}
+/* v1.4.0: adegan LANTAI 2 — jendela besar, rak berisi 6 produk atas, railing balkon.
+   Tanpa register/kasir (stasiun kerja pemain tetap di Lantai 1). */
+function drawStore2(areaIdx){
+ const th=themeId();
+ ctx.fillStyle=th==='tradisional'?'#f0dcbc':'#f3e2c7';ctx.fillRect(0,56,W,118);
+ // jendela besar memandang keluar
+ rr(66,64,288,56,8,'#8ab8d9');rr(70,68,280,48,6,'#cdeefb');
+ ctx.fillStyle='rgba(255,255,255,0.9)';
+ for(const cx of [110,205,305]){ctx.beginPath();ctx.ellipse(cx,88,26,9,0,0,7);ctx.ellipse(cx+16,84,18,8,0,0,7);ctx.fill();}
+ ctx.fillStyle='#8ab8d9';for(const fx of [140,210,280])ctx.fillRect(fx,68,4,48);
+ ctx.fillStyle='#3fbf72';ctx.beginPath();ctx.ellipse(90,116,60,10,0,0,7);ctx.ellipse(340,116,70,10,0,0,7);ctx.fill(); // pepohonan di luar
+ // papan nama lantai 2
+ rr(96,128,228,30,8,'#9b59d0');txt('🏬 LANTAI 2',210,143,14,'#fff','center',true);
+ // lantai kayu terang, diperpanjang sampai dasar layar
+ ctx.fillStyle='#dcb57e';ctx.fillRect(0,174,W,H-174);
+ ctx.strokeStyle='rgba(120,72,20,0.25)';ctx.lineWidth=2;
+ for(let y=192;y<H;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ // lorong rak produk lantai 2 (paket digambar dari data item aslinya: warna + label)
+ const up=ITEMS.filter(i=>i.fl===2);
+ function aisle2(ax,ay,aw,items){
+   ctx.fillStyle='rgba(0,0,0,0.16)';ctx.beginPath();ctx.ellipse(ax+aw/2,ay+44,aw/2,7,0,0,7);ctx.fill();
+   ctx.fillStyle='#eef4f9';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+10,ay-9);ctx.lineTo(ax+aw+10,ay-9);ctx.lineTo(ax+aw,ay);ctx.closePath();ctx.fill();
+   rr(ax,ay,aw,38,3,'#d7e1ea');
+   items.forEach((it,ix)=>{const bw=Math.min(44,(aw-20)/Math.max(1,items.length)-8),bx=ax+10+ix*((aw-20)/Math.max(1,items.length));
+     rr(bx,ay+7,bw,24,2,it.c);rr(bx,ay+7,bw,5,2,'rgba(255,255,255,0.45)');txt(it.t,bx+bw/2,ay+22,6,'#22314d','center',true);});
+   rr(ax,ay+36,aw,5,2,'#5b7d99');
+ }
+ aisle2(24,198,306,up.slice(0,3));aisle2(24,250,272,up.slice(3,6));
+ if((S.expansion||0)>=1)aisle2(24,300,176,up.slice(1,4));
+ // bangku santai + pot tanaman di lantai 2
+ rr(28,336,58,9,3,'#a9743a');rr(32,345,6,14,2,'#7a5226');rr(76,345,6,14,2,'#7a5226');
+ for(const px of [128,196]){rr(px,348,16,14,3,'#b56545');rr(px+2,344,12,5,2,'#96503a');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px+8,340,8,0,7);ctx.fill();}
+ drawStairs(false);
+ // railing balkon: tepi lantai 2 menghadap bawah (di bawahnya gelap = void ke lantai 1)
+ ctx.fillStyle='rgba(34,49,77,0.30)';ctx.fillRect(0,404,348,Math.max(0,H-148-404));
+ ctx.fillStyle='#7a5226';ctx.fillRect(0,400,348,7);
+ for(let px=6;px<348;px+=24)rr(px,407,5,24,2,'#8a5a2a');
+ txt('LANTAI 1',60,H-190,10,'rgba(255,255,255,0.5)','center',true);
+}
 function drawStore(areaIdx){
  const a=AREAS[areaIdx];const th=themeId();const exp=S.expansion||0;
  const wallC={modern:a.wall,tradisional:'#eccfa3',segar:'#cdeecb',retro:'#f0c8d8'}[th];
@@ -719,18 +954,18 @@ function drawStore(areaIdx){
    ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(0,150,W,5);
    ctx.fillStyle='rgba(31,90,138,0.55)';ctx.fillRect(0,168,W,6);
  }
- // ===== lantai (per tema) =====
- ctx.fillStyle=floorC;ctx.fillRect(0,174,W,304);
+ // ===== lantai (per tema) — v1.4.0: diperpanjang sampai dasar layar (H dinamis) =====
+ ctx.fillStyle=floorC;ctx.fillRect(0,174,W,H-174);
  if(th==='retro'){ // ubin kotak-kotak
-   const T2=32;for(let y=174;y<478;y+=T2)for(let x=0;x<W;x+=T2){if(((x+y)/T2)%2===0){ctx.fillStyle='rgba(122,58,44,0.55)';ctx.fillRect(x,y,T2,T2);}}
+   const T2=32;for(let y=174;y<H;y+=T2)for(let x=0;x<W;x+=T2){if(((x+y)/T2)%2===0){ctx.fillStyle='rgba(122,58,44,0.55)';ctx.fillRect(x,y,T2,T2);}}
    ctx.strokeStyle='rgba(90,60,40,0.25)';ctx.lineWidth=1;
-   for(let y=174;y<478;y+=T2){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-   for(let x=0;x<W;x+=T2){ctx.beginPath();ctx.moveTo(x,174);ctx.lineTo(x,478);ctx.stroke();}
+   for(let y=174;y<H;y+=T2){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   for(let x=0;x<W;x+=T2){ctx.beginPath();ctx.moveTo(x,174);ctx.lineTo(x,H);ctx.stroke();}
  }else{ // papan kayu / terakota horizontal
    ctx.strokeStyle=th==='tradisional'?'rgba(96,52,16,0.4)':'rgba(120,72,20,0.28)';ctx.lineWidth=2;
-   for(let y=192;y<478;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   for(let y=192;y<H;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
    ctx.strokeStyle='rgba(120,72,20,0.16)';
-   for(let rI=0;rI<16;rI++){const y=174+rI*19;const off=(rI%2)*90;for(let x=off;x<W;x+=180){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+19);ctx.stroke();}}
+   let rI2=0;for(let y=174;y<H;y+=19,rI2++){const off=(rI2%2)*90;for(let x=off;x<W;x+=180){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+19);ctx.stroke();}}
  }
  // papan nama toko
  rr(96,64,228,34,8,a.trim);txt('🏪 '+t('area_'+areaIdx).toUpperCase(),210,82,16,'#fff','center',true);
@@ -791,6 +1026,7 @@ function drawStore(areaIdx){
  // Ekspansi 1: pojok buah ekstra (kanan freezer) + pot tanah liat tradisional
  if(exp>=1){for(let i=0;i<2;i++){const cx=352,cy=330-i*17;rr(cx,cy,56,17,3,'#a9743a');rr(cx,cy,56,5,2,'#c98f52');
    const fr=['#e23b3b','#ffd76a','#3fbf72','#f07d18'];for(let f=0;f<4;f++){ctx.fillStyle=fr[(f+i)%4];ctx.beginPath();ctx.arc(cx+10+f*12,cy-2,5,0,7);ctx.fill();}}}
+ if(floor2Owned())drawStairs(true); // v1.4.0: tangga muncul setelah Lantai 2 dibeli
  if(th==='tradisional'){for(const px of [86,330]){rr(px,352,16,14,3,'#b56545');rr(px+2,348,12,5,2,'#96503a');}} // pot tanah liat
  if(th==='segar'){for(const px of [196,404]){rr(px-8,336,16,13,3,'#3fbf72');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px,332,8,0,7);ctx.fill();}} // pot tanaman
  // tumpahan + ember pel (detail hidup)
@@ -811,8 +1047,10 @@ function drawStore(areaIdx){
  if(dec>=5){for(let i=0;i<7;i++)txt('⭐',90+i*40,140,11,'#f5a623','center');}
  // kasir (kamu!) di kanan depan, belakang meja register
  drawCashier(352,346,1.04);
- // Kasir Kedua (pegawai) berjaga di jalur 2 bila sudah direkrut + ekspansi 3
- if(exp>=3&&S.staff&&S.staff.kasir2)drawCashierFigure(52,354,0.92,'celemek');
+ // Kasir Kedua (pegawai) di jalur 2 bila sudah direkrut + ekspansi 3 — v1.4.0: posisinya
+ // HIDUP dari G.k2 (berjaga di konter / jalan santai), bukan patung di titik tetap
+ if(exp>=3&&S.staff&&S.staff.kasir2){const kp=(G&&G.k2)?G.k2:{x:52,y:354,workT:0};
+   drawCashierFigure(kp.x,kp.y+(kp.workT>0?Math.sin(performance.now()/100)*1.6:0),0.92,'celemek');}
  // meja kasir / counter foreground
  ctx.fillStyle='rgba(0,0,0,0.20)';ctx.beginPath();ctx.ellipse(210,486,215,16,0,0,7);ctx.fill();
  rr(6,408,408,84,10,'#546a7a');rr(6,408,408,20,10,'#7d99ad');
@@ -1129,50 +1367,67 @@ function drawHUD(){
  btn(382,4,34,24,S.sound?'🔊':'🔇','sound',{color:'#3a4f75',size:13});
 }
 function drawPlay(){
- drawStore(G.cfg.area);
- // meter stok rak + label rak kosong
- rr(8,178,86,12,6,'rgba(0,0,0,0.35)');rr(10,180,82*clamp(G.shelfStock,0,100)/100,8,4,G.shelfStock<=0?'#e23b3b':G.shelfStock<40?'#f5a623':'#3fbf72');
- txt(t('stock_lbl'),100,184,9,'rgba(255,255,255,0.95)','left',true);
- if(G.shelfStock<=0)txt('🈳 '+t('shelf_empty'),175,232,13,'#e23b3b','center',true);
- // tumpahan di lantai (bisa di-tap pemain bila tak ada CS)
- if(G.spill){const sp=G.spill;ctx.fillStyle='rgba(140,210,245,0.75)';ctx.beginPath();ctx.ellipse(sp.x,sp.y,26,8,0,0,7);ctx.fill();
+ const vf=G.viewFloor||1; // v1.4.0: lantai yang sedang dilihat (1/2)
+ if(floor2Owned()&&vf===2)drawStore2(G.cfg.area);else drawStore(G.cfg.area);
+ // meter stok rak lantai yang dilihat + label rak kosong
+ const stk=vf===2?G.shelfStock2:G.shelfStock;
+ rr(8,178,86,12,6,'rgba(0,0,0,0.35)');rr(10,180,82*clamp(stk,0,100)/100,8,4,stk<=0?'#e23b3b':stk<40?'#f5a623':'#3fbf72');
+ txt(t('stock_lbl')+' L'+vf,100,184,9,'rgba(255,255,255,0.95)','left',true);
+ if(stk<=0)txt('🈳 '+t('shelf_empty'),175,232,13,'#e23b3b','center',true);
+ // tumpahan di lantai ini (bisa di-tap pemain bila tak ada CS)
+ if(G.spill&&(G.spill.fl||1)===vf){const sp=G.spill;ctx.fillStyle='rgba(140,210,245,0.75)';ctx.beginPath();ctx.ellipse(sp.x,sp.y,26,8,0,0,7);ctx.fill();
    ctx.fillStyle='rgba(190,235,255,0.8)';ctx.beginPath();ctx.ellipse(sp.x-8,sp.y-2,9,3,0,0,7);ctx.fill();txt('💧',sp.x,sp.y-14,12,'#fff','center');}
- // pelanggan (gambar dari yang jauh dulu)
- const sorted=[...G.queue].sort((a,b)=>a.y-b.y);
+ // pelanggan di lantai ini (gambar dari yang jauh dulu)
+ const sorted=[...G.queue].filter(c=>c.fl===vf).sort((a,b)=>a.y-b.y);
  for(const c of sorted){
    drawPerson(c.x,c.y,c.scale,c.skin,c.shirt,(c.state==='queue'||c.state==='register')?moodStage(c):0,c.seed);
    if(c.state==='queue'||c.state==='register')txt(c.name,c.x,c.y+52*c.scale,10,'rgba(255,255,255,0.9)','center');
  }
  // balon kesabaran digambar terakhir biar selalu terbaca
  for(const c of sorted)if(c.state==='queue'||c.state==='register')drawBalloon(c);
- // NPC stocker bawa dus di lorong (staff restock: seragam + topi)
- if(G.stocker){const st=G.stocker;drawPerson(st.x,st.y,0.78,st.skin,S.staff.restock?'#2a6ad4':'#3fbf72',0,1);
-   rr(st.x-11,st.y+8,22,16,2,'#c98f52');rr(st.x-11,st.y+14,22,3,1,'#a9743a');}
- // Cleaning Service: jalan ke tumpahan bawa pel
- if(S.staff.cleaning){const cs=G.cs;drawPerson(cs.x,cs.y,0.8,'#e0aa72','#f5a623',0,2);
-   ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cs.x+12,cs.y+6);ctx.lineTo(cs.x+20,cs.y+26);ctx.stroke();
-   rr(cs.x+15,cs.y+24,11,8,2,'#8a97a5');}
- // Manager: berdiri dekat pintu, sesekali angkat megafon
- if(S.staff.manager){drawPerson(392,206,0.8,'#c98a54','#2b2f3a',0,3);txt('📣',392,168,13,'#222','center');}
+ // Stocker / Staff Restock di lantainya: bob jalan saat bergerak, dus terangkat + 📦 saat mengisi rak
+ if(G.stocker&&(G.stocker.fl||1)===vf){const st=G.stocker;
+   const bobS=st.moving?Math.sin(performance.now()/90)*1.6:(st.mode==='work'?Math.sin(performance.now()/130)*1.1:0);
+   drawPerson(st.x,st.y+bobS,0.78,st.skin,S.staff.restock?'#2a6ad4':'#3fbf72',0,1);
+   const lift=st.mode==='work'?-5:0;
+   rr(st.x-11,st.y+8+lift,22,16,2,'#c98f52');rr(st.x-11,st.y+14+lift,22,3,1,'#a9743a');
+   if(st.mode==='work')txt('📦',st.x,st.y-38,12,'#fff','center');}
+ // Cleaning Service di lantainya: bob jalan; pel bergoyang saat membersihkan
+ if(S.staff.cleaning&&(G.cs.fl||1)===vf){const cs=G.cs;
+   const bobC=cs.moving?Math.sin(performance.now()/90+2)*1.6:0;
+   drawPerson(cs.x,cs.y+bobC,0.8,'#e0aa72','#f5a623',0,2);
+   const sway=cs.cleanT>0?Math.sin(performance.now()/110)*3:0;
+   ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cs.x+12+sway,cs.y+6);ctx.lineTo(cs.x+20+sway,cs.y+26);ctx.stroke();
+   rr(cs.x+15+sway,cs.y+24,11,8,2,'#8a97a5');}
+ // Manager berkeliling lantai 1 (posisinya dari G.mgr, bukan titik tetap)
+ if(S.staff.manager&&vf===1){const mg=G.mgr||{x:392,y:206,moving:false};
+   drawPerson(mg.x,mg.y+(mg.moving?Math.sin(performance.now()/90+3)*1.6:0),0.8,'#c98a54','#2b2f3a',0,3);txt('📣',mg.x,mg.y-38,13,'#222','center');}
  // keranjang belanja di tangan pelanggan yg lagi browsing/antri
  for(const c of sorted){if(c.state==='browse'||c.state==='queue'||c.state==='toqueue'){
    const bx=c.x+17*c.scale,by=c.y+24*c.scale;rr(bx-9*c.scale,by,18*c.scale,13*c.scale,2,'#e2543e');
    ctx.fillStyle='#ffd76a';ctx.fillRect(bx-6*c.scale,by+3*c.scale,4*c.scale,4*c.scale);
    ctx.fillStyle='#3fbf72';ctx.fillRect(bx+1*c.scale,by+3*c.scale,4*c.scale,4*c.scale);}}
- // barang di belt (bisa di-tap)
- const items=beltItems();
+ // barang di belt (bisa di-tap) — belt & register hanya ada di Lantai 1
+ const items=vf===1?beltItems():[];
  const bScale=G.kid?(items.length>4?1.0:1.25):1, bSpace=items.length>4?56:64, bX0=items.length>4?44:52;
  items.forEach((it,i)=>{it.x=bX0+i*bSpace;it.y=458;it.s=bScale;drawItem(it,it.x,it.y,bScale);});
  // Scanner Lv>=2: gerbang laser di atas belt
- if(upgLvl('scanner')>=2){const gw=items.length>4?300:280;
+ if(vf===1&&upgLvl('scanner')>=2){const gw=items.length>4?300:280;
    ctx.strokeStyle='#546a7a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(24,486);ctx.lineTo(24,428);ctx.lineTo(24+gw,428);ctx.lineTo(24+gw,486);ctx.stroke();
    ctx.strokeStyle='rgba(226,59,59,0.75)';ctx.lineWidth=2;const lo=428+((performance.now()/9)%52);
    ctx.beginPath();ctx.moveTo(26,lo);ctx.lineTo(22+gw,lo);ctx.stroke();
    txt('📷',24+gw/2,420,11,'#fff','center');}
  // barang yg lagi meluncur ke kantong
  const c=activeCust();
- if(c)for(const it of c.items)if(it.anim>0&&it.anim<1)drawItem(it,it.x,it.y,it.s||1);
- // panel bawah: struk + info
+ if(c&&vf===1)for(const it of c.items)if(it.anim>0&&it.anim<1)drawItem(it,it.x,it.y,it.s||1);
+ // v1.4.0: tab pindah lantai + zona tap tangga (hanya bila Lantai 2 dimiliki)
+ if(floor2Owned()){
+   btn(292,146,58,26,'🏠 L1','floor1',{color:vf===1?'#2a9d4f':'#8fa3b8',size:12});
+   btn(354,146,58,26,'🏬 L2','floor2',{color:vf===2?'#9b59d0':'#8fa3b8',size:12});
+   regBtn(346,196,70,116,'stairs');
+ }
+ // panel bawah: struk + info — v1.4.0: dijangkar ke BAWAH layar nyata (translate + BOY)
+ ctx.save();ctx.translate(0,H-640);BOY=H-640;
  rr(0,492,W,148,0,'#f7f3e8');
  txt('🧾 '+t('receipt'),12,508,13,'#5a4632','left',true);
  const total=G.receipt.reduce((s,i)=>s+i.p,0);
@@ -1182,17 +1437,19 @@ function drawPlay(){
  if(G.kid&&G.receipt.length>=2){const tot=G.receipt.reduce((s,i)=>s+i.p,0),last=G.receipt[G.receipt.length-1].p;
    txt(rp(tot-last)+' + '+rp(last)+' = '+rp(tot),12,568,14,'#2a9d4f','left',true);}
  else if(G.kid&&G.receipt.length===1){txt(t('kid_temp_total',{v:rp(G.receipt[0].p)}),12,568,14,'#2a9d4f','left',true);}
- if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt(t('all_scanned'),12,528,12,'#2a9d4f','left');
- if(!c)txt(G.spawned>=G.cfg.customers?t('last_done'):t('waiting'),12,528,13,'#7a6a52','left');
+ if(vf===2)txt(t('fl_serve_hint'),12,528,12,'#c0392b','left');
+ else if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt(t('all_scanned'),12,528,12,'#2a9d4f','left');
+ if(!c&&vf===1)txt(G.spawned>=G.cfg.customers?t('last_done'):t('waiting'),12,528,13,'#7a6a52','left');
  txt('👥 '+t('served_lbl')+': '+G.served+'/'+G.cfg.customers,12,592,13,'#5a4632','left',true);
  txt('⭐ '+t('hearts_lbl')+': '+'❤️'.repeat(Math.max(0,G.hearts)),12,616,12,'#5a4632','left');
  btn(322,588,88,36,'🏠 '+t('lobby_btn'),'lobby',{color:'#546a7a',size:12});
  if(G.scanCd>0){rr(250,580,150,10,5,'#ddd');rr(250,580,150*(1-G.scanCd/scanCooldown()),10,5,'#2a9d4f');txt(t('scanner_wait'),325,572,10,'#7a6a52','center');}
+ BOY=0;ctx.restore(); // akhir panel bawah terjangkar
  // partikel koin & floater
  for(const p of G.particles){if(p.star){txt('⭐',p.x,p.y,13,'#f5a623','center');}else{ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();txt('🪙',p.x,p.y,10,'#b8860b','center');}}
  for(const f of G.floaters)txt(f.text,f.x,f.y,f.big?20:14,f.color,'center',true);
- // overlay kembalian
- if(G.changeOpts){
+ // overlay kembalian (hanya di Lantai 1 — di kasir)
+ if(G.changeOpts&&vf===1){
    rr(30,180,360,190,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#2a9d4f';ctx.lineWidth=3;ctx.stroke();
    txt(t('change_big_title'),210,208,17,'#22314d','center',true);
    txt(t('change_paid',{total:rp(G.changeOpts.cust.total),bill:rp(G.changeOpts.cust.bill/100)}),210,234,14,'#5a4632','center');
@@ -1201,7 +1458,7 @@ function drawPlay(){
    txt(t('change_note'),210,352,11,'#7a6a52','center');
  }
  // overlay kuis Mode Anak (HITUNG BARANG / BELAJAR TAMBAH)
- if(G.quiz){
+ if(G.quiz&&vf===1){
    const q=G.quiz;
    rr(30,168,360,196,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#f07d18';ctx.lineWidth=3;ctx.stroke();
    if(q.type==='count'){
@@ -1216,7 +1473,7 @@ function drawPlay(){
    txt(t('quiz_gentle'),210,336,11,'#7a6a52','center');
  }
  // overlay KEMBALIAN MUDAH (Mode Anak): tap koin sampai pas
- if(G.changeGuide){
+ if(G.changeGuide&&vf===1){
    const g=G.changeGuide;
    rr(30,160,360,232,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#2a9d4f';ctx.lineWidth=3;ctx.stroke();
    txt(t('change_easy_title'),210,186,18,'#22314d','center',true);
@@ -1246,14 +1503,23 @@ function drawLobby(){
  rr(0,0,W,56,0,'#22314d');
  // v1.3.2: latar SOLID di belakang tumpukan menu. Dulu menu digambar langsung di atas
  // adegan toko penuh (rak/freezer/kasir/belt/KANTONG) -> teks tenggelam & bertumpuk.
- // Strip atas (dinding + papan nama toko, y 56..104) tetap terlihat sbg pemanis.
- rr(0,104,W,H-104,0,'#22314d');
- ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(0,104,W,2);
+ // v1.3.3: latar solid diperluas sampai tepat di bawah header (mulai y 56) — strip
+ // adegan toko (dinding + papan nama WARUNG KECIL + bunting, y 56..104) tidak lagi
+ // terlihat sama sekali di lobi. drawStore() sendiri TIDAK diubah: saat gameplay
+ // adegan toko tetap tergambar penuh seperti sebelumnya.
+ rr(0,56,W,H-56,0,'#22314d');
+ ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(0,56,W,2);
  txt('🏪 KASIR NUSA',196,20,19,'#ffd76a','center',true);
  txt(S.lang==='EN'?'Cashier Simulation':'Simulasi Jadi Kasir',196,42,11,'#cfe3ff','center');
  btn(352,8,60,30,'🌐 '+S.lang,'lang',{color:'#3a4f75',size:12});
  // lencana VIP
  rr(318,40,94,14,7,'#8a6d1a');txt('👑 VIP '+vipLevel(),365,47,9,'#ffd76a','center',true);
+ // v1.4.0: tombol layar penuh (untuk tab browser; PWA terinstall sudah standalone)
+ btn(8,10,38,32,'⛶','fullscreen',{color:'#3a4f75',size:16});
+ // v1.4.0: tumpukan menu dijangkar ke BAWAH layar nyata (translate + BOY); ruang ekstra
+ // di antaranya diisi watermark toko samar — bukan strip adegan, bukan letterbox.
+ if(H>680){ctx.save();ctx.globalAlpha=0.07;txt('🏪',210,66+(H-640)/2,120,'#fff','center');ctx.restore();}
+ ctx.save();ctx.translate(0,H-640);BOY=H-640;
  panel(46,120,328,152);
  drawAvatarFace(86,146,17,S.avatar==='photo'?'photo':S.avatar);
  txt(t('hello')+', '+S.name+'! 👋',222,142,15,'#22314d','center',true);
@@ -1261,7 +1527,7 @@ function drawLobby(){
  txt('⭐ '+t('total_stars')+': '+S.totalStars+' / 180',210,180,13,'#5a4632','center');
  const dc=dayConfig(selDay);
  const locked=!areaUnlocked(dc.area);
- txt(t('day_info',{area:t('area_'+dc.area),cust:dc.customers,target:dc.target}),210,200,12,'#5a4632','center');
+ txt(t('day_info',{area:t('area_'+dc.area),cust:dc.customers,target:sessionTarget(dc)}),210,200,12,'#5a4632','center');
  if(locked)txt(t('area_locked',{area:t('area_'+dc.area)}),210,218,10,'#c0392b','center',true);
  else if(dc.promo)txt(t('promo_line'),210,218,12,'#e2543e','center',true);
  btn(88,224,244,44,locked?t('buy_in_shop'):'▶ '+t('play')+' — '+t('hud_day').toUpperCase()+' '+selDay,'play',{color:locked?'#c0392b':'#2a9d4f',size:locked?14:17});
@@ -1276,13 +1542,14 @@ function drawLobby(){
  btn(46,386,158,42,t('missions_btn'),'missions',{color:'#f07d18',size:14});
  btn(216,386,158,42,t('howto_btn'),'howto',{color:'#546a7a',size:14});
  const today=new Date().toDateString();
- if(S.lastBonus!==today)btn(46,440,328,42,t('bonus_daily'),'bonus',{color:'#e8a00c',size:15});
+ if(S.lastBonus!==today)btn(46,440,328,42,t('bonus_daily',{n:dailyBonusAmt()}),'bonus',{color:'#e8a00c',size:15});
  else txt(t('bonus_taken_lbl'),210,462,12,'#ffd76a','center',true); // v1.3.2: emas di atas latar solid (dulu gelap di atas belt conveyor -> tak terbaca)
  btn(46,494,104,38,t('savecode_btn'),'savecode',{color:'#546a7a',size:11});
  btn(158,494,124,38,S.sound?t('sound_on'):t('sound_off'),'sound',{color:'#546a7a',size:11});
  btn(290,494,124,38,S.music?t('music_on'):t('music_off'),'music',{color:'#546a7a',size:11});
  btn(46,540,328,38,S.kidMode?t('kid_btn_on'):t('kid_btn_off'),'kidmode',{color:S.kidMode?'#2a9d4f':'#546a7a',size:14});
  txt(t('footer'),210,600,11,'rgba(255,255,255,0.85)','center');
+ BOY=0;ctx.restore(); // akhir tumpukan lobi terjangkar bawah
 }
 /* Preview kecil: menggambar desain ASLINYA (bukan titik warna) */
 function drawSkinPreview(x,y,skinId){ // x,y = pojok kiri-atas kotak 44x52
@@ -1306,6 +1573,7 @@ function drawExpPreview(x,y,lv){ // mini toko: makin luas per level ekspansi
  if(lv>=1)rr(x+4,y+25,26,8,2,'#a9743a');
  if(lv>=2){rr(x+46,y+4,14,18,2,'#dfe9f2');rr(x+48,y+6,10,12,1,'rgba(160,220,250,0.8)');}
  rr(x+4,y+38,56,8,2,'#546a7a');if(lv>=3)rr(x+34,y+30,26,9,2,'#2e3440');
+ if(lv>=4){rr(x+4,y-9,42,11,2,'#a9cdec');rr(x+8,y-6,9,6,1,'#e6f7ff');rr(x+21,y-6,9,6,1,'#e6f7ff');rr(x+34,y-6,9,6,1,'#ffd76a');}
 }
 function drawStaffPreview(x,y,empId){
  rr(x,y,44,52,8,'#e8eef4');
@@ -1321,10 +1589,10 @@ function drawShop(tab){
  const tabs=[['upg',t('tab_upg')],['skin',t('tab_skin')],['expand',t('tab_expand')],['staff',t('tab_staff')],['gacha',t('tab_gacha')]];
  tabs.forEach((tb,i)=>btn(8+i*82,104,76,32,tb[1],'tab_'+tb[0],{color:tab===tb[0]?'#2a6ad4':'#8fa3b8',size:10}));
  // tinggi konten per tab -> batas scroll
- const contentH=tab==='upg'?380:tab==='skin'?690:tab==='expand'?430:tab==='staff'?380:460;
- scrollMax.shop=Math.max(0,contentH-488);clampScroll('shop');
+ const contentH=tab==='upg'?380:tab==='skin'?690:tab==='expand'?560:tab==='staff'?380:460;
+ scrollMax.shop=Math.max(0,contentH-(H-152));clampScroll('shop');
  const sc=scrollY.shop;
- ctx.save();ctx.beginPath();ctx.rect(0,148,W,488);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:148,y1:636};
+ ctx.save();ctx.beginPath();ctx.rect(0,148,W,H-148);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:148,y1:H-4};
  let y=152;
  if(tab==='upg'){
    for(const u of UPGRADES){
@@ -1393,24 +1661,26 @@ function drawShop(tab){
  ctx.restore();SCY=0;CLIPY=null;
  // scrollbar + indikator gulir
  if(scrollMax.shop>0){
-   const th2=Math.max(40,488*488/contentH),ty=152+(488-th2)*(sc/scrollMax.shop);
-   rr(410,152,6,480,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
-   if(sc<scrollMax.shop-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);
+   const th2=Math.max(40,(H-152)*(H-152)/contentH),ty=152+((H-152)-th2)*(sc/scrollMax.shop);
+   rr(410,152,6,H-152,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(sc<scrollMax.shop-4)txt('▼',210,H-12,13,'rgba(34,49,77,0.75)','center',true);
  }
 }
 let shopTab='upg';
-function lbRead(){ // papan peringkat: dedupe per nama (rekor terbaik) juga saat membaca save lama
+function lbRead(){ // papan peringkat: dedupe per identitas stabil (pid; warisan: nama)
  let lb=[];try{lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');}catch(e){}
- const best={};for(const e of lb){const b=best[e.name];if(!b||e.stars>b.stars||(e.stars===b.stars&&e.earned>b.earned))best[e.name]=e;}
+ const withPid=lb.find(e=>e.pid);
+ if(withPid)lb=lb.filter(e=>e.pid||e.name===withPid.name); // alias nama lama (pra-pid) disembunyikan
+ const best={};for(const e of lb){const k=e.pid||('n:'+e.name);const b=best[k];if(!b||e.stars>b.stars||(e.stars===b.stars&&e.earned>b.earned))best[k]=e;}
  return Object.values(best).sort((a,b)=>b.stars-a.stars||b.earned-a.earned).slice(0,10);
 }
 function drawProfile(){
  topBar(t('prof_title'));
  const lb=lbRead();
  const contentH=560+Math.max(1,lb.length)*24+120;
- scrollMax.profile=Math.max(0,contentH-520);clampScroll('profile');
+ scrollMax.profile=Math.max(0,contentH-(H-112));clampScroll('profile');
  const sc=scrollY.profile;
- ctx.save();ctx.beginPath();ctx.rect(0,104,W,532);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:104,y1:636};
+ ctx.save();ctx.beginPath();ctx.rect(0,104,W,H-104);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:104,y1:H-4};
  let y=112;
  // kartu statistik + avatar berbingkai + gelar + VIP
  panel(26,y,368,318);
@@ -1448,17 +1718,17 @@ function drawProfile(){
  btn(46,y,158,38,t('export_btn'),'export',{color:'#546a7a',size:12});
  btn(216,y,158,38,t('import_btn'),'import',{color:'#546a7a',size:12});
  ctx.restore();SCY=0;CLIPY=null;
- if(scrollMax.profile>0){const th2=Math.max(40,520*520/contentH),ty=108+(520-th2)*(sc/scrollMax.profile);
-   rr(410,108,6,520,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
-   if(sc<scrollMax.profile-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);}
+ if(scrollMax.profile>0){const th2=Math.max(40,(H-112)*(H-112)/contentH),ty=108+((H-112)-th2)*(sc/scrollMax.profile);
+   rr(410,108,6,H-112,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(sc<scrollMax.profile-4)txt('▼',210,H-12,13,'rgba(34,49,77,0.75)','center',true);}
 }
 function drawAvatar(){
  topBar(t('av_title'));
  btn(20,64,90,30,t('av_back'),'profile',{color:'#546a7a',size:11});
  const contentH=960;
- scrollMax.avatar=Math.max(0,contentH-520);clampScroll('avatar');
+ scrollMax.avatar=Math.max(0,contentH-(H-112));clampScroll('avatar');
  const scA=scrollY.avatar;
- ctx.save();ctx.beginPath();ctx.rect(0,104,W,532);ctx.clip();ctx.translate(0,-scA);SCY=scA;CLIPY={y0:104,y1:636};
+ ctx.save();ctx.beginPath();ctx.rect(0,104,W,H-104);ctx.clip();ctx.translate(0,-scA);SCY=scA;CLIPY={y0:104,y1:H-4};
  let y=112;
  txt(t('av_title'),20,y,15,'#22314d','left',true);y+=14;
  // grid avatar gambar: terkunci = siluet + syarat skin
@@ -1507,9 +1777,9 @@ function drawAvatar(){
    else txt(t('title_'+tt.id+'_r'),380,gy+17,9,'#9aa3ad','right');
  });
  ctx.restore();SCY=0;CLIPY=null;
- if(scrollMax.avatar>0){const th2=Math.max(40,520*520/contentH),ty=108+(520-th2)*(scA/scrollMax.avatar);
-   rr(410,108,6,520,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
-   if(scA<scrollMax.avatar-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);}
+ if(scrollMax.avatar>0){const th2=Math.max(40,(H-112)*(H-112)/contentH),ty=108+((H-112)-th2)*(scA/scrollMax.avatar);
+   rr(410,108,6,H-112,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(scA<scrollMax.avatar-4)txt('▼',210,H-12,13,'rgba(34,49,77,0.75)','center',true);}
 }
 function drawMissions(){
  topBar(t('missions_title'));
@@ -1554,10 +1824,13 @@ function drawHowTo(){
 }
 
 /* ---------------- 7. INPUT ---------------- */
+/* Jumlah bonus harian aktual (naik per VIP) — dipakai claimBonus DAN label tombol
+   lobi (hunt BUG-8: label dulu statis & tak pernah cocok dgn jumlah sebenarnya). */
+function dailyBonusAmt(){return 120+(vipLevel()-1)*10;} // v1.4.0 nerf: basis 250 -> 120 (+10/VIP)
 function claimBonus(){
  const today=new Date().toDateString();
  if(S.lastBonus===today){showToast(t('toast_bonus_taken'));return;}
- const amt=250+(vipLevel()-1)*25; // VIP: bonus harian lebih besar
+ const amt=dailyBonusAmt();
  S.lastBonus=today;S.coins+=amt;saveGame();sndCoin();showToast(t('toast_bonus',{n:amt}));
 }
 function doGacha(){
@@ -1598,6 +1871,12 @@ function handleBtn(b){
  switch(id){
   case 'sound':S.sound=!S.sound;saveGame();if(S.sound)sndPop();break;
   case 'music':S.music=!S.music;saveGame();if(S.music)sndPop();break;
+  case 'floor1':if(G)G.viewFloor=1;sndPop();break;
+  case 'floor2':if(G&&floor2Owned())G.viewFloor=2;sndPop();break;
+  case 'stairs':if(G&&floor2Owned()){G.viewFloor=G.viewFloor===2?1:2;sndPop();}break;
+  case 'fullscreen':{try{const el=document.documentElement;
+    if(document.fullscreenElement){if(document.exitFullscreen)document.exitFullscreen();}
+    else if(el&&el.requestFullscreen)el.requestFullscreen();}catch(e){}break;}
   case 'lang':S.lang=S.lang==='EN'?'ID':'EN';saveGame();sndPop();break;
   case 'kidmode':S.kidMode=!S.kidMode;saveGame();if(S.kidMode){sndHappy();showToast(t('toast_kid_on'));}else{sndPop();showToast(t('toast_kid_off'));}break;
   case 'quiz':answerQuiz(arg);break;
@@ -1662,21 +1941,28 @@ function tapAt(x,y){
    if(!b.dis&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){handleBtn(b);return;}
  }
  if(screen==='play'&&G&&!G.over){
-   // tumpahan: tap 2x buat mengepel sendiri (bila tak ada Cleaning Service)
-   if(G.spill&&!S.staff.cleaning&&Math.hypot(x-G.spill.x,y-G.spill.y)<36){
+   // BUGFIX (hunt BUG-6): overlay modal terbuka -> tap dunia (rak/tumpahan/belt)
+   // di belakangnya DIBLOKIR (tombol overlay sendiri sudah diproses sebelum ini)
+   if(G.changeOpts||G.quiz||G.changeGuide)return;
+   const vfT=G.viewFloor||1;
+   // tumpahan di lantai yang dilihat: tap 2x buat mengepel sendiri (bila tak ada Cleaning Service)
+   if(G.spill&&(G.spill.fl||1)===vfT&&!S.staff.cleaning&&Math.hypot(x-G.spill.x,y-G.spill.y)<36){
      G.spill.taps++;sndPop();
      if(G.spill.taps>=2){addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;}
      return;
    }
-   // rak kosong: tap rak 3x buat isi ulang manual (bila tak ada Staff Restock)
-   if(!S.staff.restock&&G.shelfStock<100&&y>182&&y<296&&x<345){
+   // rak kosong: tap rak 3x buat isi ulang manual di lantai yang dilihat (bila tak ada Staff Restock)
+   if(!S.staff.restock&&stockOf(vfT)<100&&y>182&&y<296&&x<345){
      G.shelfTaps++;sndPop();addFloater(x,y-16,t('shelf_tap',{n:G.shelfTaps}),'#2a6ad4');
-     if(G.shelfTaps>=3){G.shelfStock=100;G.shelfTaps=0;sndCoin();}
+     if(G.shelfTaps>=3){if(vfT===2)G.shelfStock2=100;else G.shelfStock=100;G.shelfTaps=0;sndCoin();}
      return;
    }
-   const items=beltItems();
-   for(let i=items.length-1;i>=0;i--){const it=items[i];const hs=30*(it.s||1)+5;
-     if(Math.abs(x-it.x)<hs&&Math.abs(y-it.y)<hs){scanItem(it);return;}
+   // scan barang di belt — hanya di Lantai 1 (register di sana)
+   if(vfT===1){
+     const items=beltItems();
+     for(let i=items.length-1;i>=0;i--){const it=items[i];const hs=30*(it.s||1)+5;
+       if(Math.abs(x-it.x)<hs&&Math.abs(y-it.y)<hs){scanItem(it);return;}
+     }
    }
  }
 }
@@ -1699,12 +1985,12 @@ function frame(now){
  else if(screen==='missions')drawMissions();
  else if(screen==='dayend')drawDayEnd();
  else if(screen==='howto')drawHowTo();
- if(toast){rr(60,586,300,36,18,'rgba(20,28,44,0.92)');txt(toast.text,210,604,13,'#fff','center',true);}
+ if(toast){rr(60,H-54,300,36,18,'rgba(20,28,44,0.92)');txt(toast.text,210,H-36,13,'#fff','center',true);}
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 /* Kait debug/test (headless): tidak dipakai gameplay */
-try{window.__KASIR={get S(){return S},get G(){return G},get screen(){return screen},get buttons(){return buttons},get scrollY(){return scrollY},get scrollMax(){return scrollMax},
+try{window.__KASIR={get S(){return S},get G(){return G},get screen(){return screen},get buttons(){return buttons},get scrollY(){return scrollY},get scrollMax(){return scrollMax},get H(){return H},
  startDay,newCustomer,ITEMS,CASHIER_SKINS,STORE_SKINS,EXPANSIONS,EMPLOYEES,TITLES,FRAMES,STR,t,moodStage,buyExpansion,buyEmployee,vipLevel,vipPoints,titlesOwned,priceOf,dayConfig,areaUnlocked,drawShop,drawProfile,scrollBy,handleBtn,updatePlay,beltItems,scanItem,exportCode,importCode};}catch(e){}
 </script>
 </body>
