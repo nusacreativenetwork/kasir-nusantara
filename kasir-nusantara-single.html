@@ -33,10 +33,19 @@ function fit(){
  H=Math.max(640,Math.min(1000,Math.round(W*innerHeight/Math.max(1,innerWidth))));
  const s=Math.min(innerWidth/W,innerHeight/H);
  cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';
- const dpr=Math.min(window.devicePixelRatio||1,3);RS=Math.max(1,s*dpr);
+ // v1.4.1 ketajaman: supersampling 1.5x di atas resolusi fisik layar (tepi & teks lebih
+ // halus saat diturunkan GPU ke panel); skala efektif maks 3.5, backing maks 1470x3500
+ const dpr=Math.min((window.devicePixelRatio||1)*1.5,3.5);
+ RS=Math.max(1,Math.min(s*dpr,1470/W,3500/H));
  cv.width=Math.round(W*RS);cv.height=Math.round(H*RS);
 }
 addEventListener('resize',fit);fit();
+// v1.4.1 tata letak layar tinggi: ruang vertikal ekstra (H-640) dibagi — panel struk
+// tumbuh 30% (PG) & blok kasir/belt/antrian bergeser turun sisanya (CY) sampai menempel
+// panel. Di layar 420x640: EY=0 -> PG=CY=0 -> tampilan persis seperti sebelumnya.
+const EY=()=>Math.max(0,H-640);
+const PG=()=>Math.round(EY()*0.30);
+const CY=()=>EY()-PG();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const irnd=(a,b)=>Math.floor(rnd(a,b+1));
@@ -188,7 +197,7 @@ const STR={
  bonus_taken_lbl:{id:'🎁 Bonus harian sudah diambil hari ini',en:'🎁 Daily bonus already claimed today'},
  savecode_btn:{id:'💾 Kode Save',en:'💾 Save Code'},sound_on:{id:'🔊 Suara: Nyala',en:'🔊 Sound: On'},sound_off:{id:'🔇 Suara: Mati',en:'🔇 Sound: Off'},
  kid_btn_on:{id:'🧒 Mode Anak: NYALA 🎉',en:'🧒 Kids Mode: ON 🎉'},kid_btn_off:{id:'🧒 Mode Anak: Mati',en:'🧒 Kids Mode: Off'},
- footer:{id:'v1.4.0 • santai tapi seru 😄',en:'v1.4.0 • relaxed but fun 😄'},
+ footer:{id:'v1.4.1 • santai tapi seru 😄',en:'v1.4.1 • relaxed but fun 😄'},
  area_0:{id:'Warung Kecil',en:'Small Stall'},area_1:{id:'Minimarket',en:'Minimarket'},area_2:{id:'Supermarket Mini',en:'Mini Supermarket'},
  door_in:{id:'MASUK',en:'ENTER'},freezer:{id:'FREEZER',en:'FREEZER'},
  shop_title:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},
@@ -502,13 +511,14 @@ function newCustomer(cfg){
  // v1.4.0: keranjang berisi produk lantai 2 -> belanja di atas dulu, lalu turun ke kasir.
  // (fl WAJIB ikut di-copy ke item keranjang — tanpa itu shopFl tak pernah 2.)
  const shopFl=(floor2Owned()&&items.some(i=>i.fl===2))?2:1;
- const pts=[];const nPts=irnd(1,3);
+ const pts=[];const nPts=shopFl===2?irnd(2,4):irnd(1,3); // v1.4.1: pembeli L2 mampir lebih banyak titik (lantai atas terasa hidup)
  const rowsY=shopFl===2?[230,282]:[242,294]; // titik berhenti di depan rak lantai tujuan
  for(let i=0;i<nPts;i++)pts.push({x:rnd(46,300),y:pick(rowsY)});
+ if(shopFl===2)pts.push({x:rnd(150,270),y:382+Math.round(CY()*0.5)}); // v1.4.1: singgah terakhir di pulau promo L2
  return{
   name:pick(NAMES),skin:pick(SKIN_TONES),shirt:pick(SHIRTS),fl:1,shopFl,
   items,patience:100,state:'browse',x:34,y:186,scale:0.66,seed:Math.random()*10,waitT:0,
-  browsePts:pts,browseIdx:0,browseT:rnd(0.8,1.9),tx:pts[0].x,ty:pts[0].y,
+  browsePts:pts,browseIdx:0,browseT:shopFl===2?rnd(1.0,2.0):rnd(0.8,1.9),tx:pts[0].x,ty:pts[0].y,
   total:items.reduce((s,i)=>s+i.p,0),paid:false,changeEvent:false,bill:0,mood:1,
  };
 }
@@ -522,9 +532,9 @@ function startDay(d){
     scanCd:0,receipt:[],particles:[],floaters:[],payAnim:0,
     changeOpts:null,msg:'',msgT:0,over:false,stars:0,beltShake:0,
     kid:!!S.kidMode,quiz:null,changeGuide:null,countQuizDone:false,
-    shelfStock:100,shelfStock2:100,viewFloor:1,shelfTaps:0,spill:null,spillT:rnd(20,35),autoT:0,cs:{x:380,y:210,cleanT:0,tx:300,ty:368,pauseT:0,moving:false,fl:1},mgrT:rnd(25,40),mgrDone:false,
+    shelfStock:100,shelfStock2:100,viewFloor:1,shelfTaps:0,spill:null,spillT:rnd(20,35),autoT:0,cs:{x:380,y:210,cleanT:0,tx:300,ty:368+CY(),pauseT:0,moving:false,fl:1},mgrT:rnd(25,40),mgrDone:false,
     mgr:{x:392,y:206,tx:392,ty:206,wp:0,pauseT:2,moving:false},
-    k2:{x:52,y:354,tx:52,ty:354,pauseT:1.5,moving:false,workT:0},
+    k2:{x:52,y:354+CY(),tx:52,ty:354+CY(),pauseT:1.5,moving:false,workT:0},
     stocker:{x:60,y:242,tx:300,ty:242,skin:pick(SKIN_TONES),mode:'walk',workT:0,pauseT:0,moving:false,fl:1}};
  if(G.kid)G.cfg.target=sessionTarget(G.cfg); // Mode Anak: target koin lebih ramah
  screen='play';
@@ -540,20 +550,34 @@ function spawnLogic(dt){
    G.queue.push(newCustomer(G.cfg));G.spawned++;G.spawnT=kidOn()?rnd(1.8,2.8):rnd(0.7,1.6);sndDoor();
  }
  // slot: 0 = kasir (depan, besar), sisanya antrian di belakang. Ekspansi 3: antrian 2 lajur (dua-duanya menuju kasir yg sama)
+ const cy=CY(); // v1.4.1: formasi antrian ikut bergeser dgn blok kasir di layar tinggi
  const slots=(S.expansion||0)>=3
-   ?[{x:112,y:388,s:1.08},{x:158,y:342,s:0.92},{x:74,y:338,s:0.9},{x:158,y:296,s:0.78},{x:74,y:292,s:0.76}]
-   :[{x:112,y:388,s:1.08},{x:94,y:336,s:0.88},{x:80,y:296,s:0.72},{x:70,y:262,s:0.64},{x:62,y:234,s:0.58}];
+   ?[{x:112,y:388+cy,s:1.08},{x:158,y:342+cy,s:0.92},{x:74,y:338+cy,s:0.9},{x:158,y:296+cy,s:0.78},{x:74,y:292+cy,s:0.76}]
+   :[{x:112,y:388+cy,s:1.08},{x:94,y:336+cy,s:0.88},{x:80,y:296+cy,s:0.72},{x:70,y:262+cy,s:0.64},{x:62,y:234+cy,s:0.58}];
  let qi=0;
- for(const c of G.queue){
-   if(c.state==='toqueue'||c.state==='queue'||c.state==='register'){
+ // v1.4.1: pelanggan yang SUDAH di kasir tidak boleh tergeser (register lengket).
+ // Dulu slot 0 selalu jatuh ke anggota antrian paling awal di array: pelanggan lama
+ // yang baru selesai belanja bisa merebut kasir dari pelanggan yang sedang dilayani —
+ // struk ter-reset & kuis hitung Mode Anak jadi basi (belt berganti ke barang orang
+ // lain sementara soal masih menanyakan keranjang pelanggan sebelumnya).
+ const line=G.queue.filter(c=>c.state==='toqueue'||c.state==='queue'||c.state==='register');
+ line.sort((a,b)=>(b.state==='register'?1:0)-(a.state==='register'?1:0)); // stabil: register tetap di depan
+ for(const c of line){
+   {
      const sl=slots[Math.min(qi,slots.length-1)];
      const wasRegister=c.state==='register';
      c.state=qi===0?'register':'queue';
      if(qi===0&&!wasRegister){G.receipt=[];G.changeOpts=null;G.changeGuide=null;
+       if(G.quiz&&G.quiz.cust!==c){G.quiz.cust.countQ=false;G.quiz=null;} // jaring pengaman: kuis basi ditutup
        // Mode Anak — HITUNG BARANG: pelanggan pertama tiap hari selalu ditanya, berikutnya 50%
        if(kidOn()&&!c.countQ&&(!G.countQuizDone||Math.random()<0.5)){
-         c.countQ=true;G.countQuizDone=true;
-         G.quiz={type:'count',cust:c,correct:c.items.length,opts:makeNumOpts(c.items.length,1),wrong:0};sndPop();
+         // v1.4.1: jawaban kuis = satuan yang TERGAMBAR di belt saat kuis dibuka.
+         // Dulu correct=c.items.length (total isi keranjang) -> meleset bila Kasir Kedua
+         // sudah men-scan sebagian barang, dan meleset utk strip (1 entri = 3 sachet
+         // tergambar) / eggs (1 entri = 6 telur). Satu-satunya sumber kebenaran: gambar.
+         const n=beltDrawCount(c);
+         if(n>=2){c.countQ=true;G.countQuizDone=true;
+           G.quiz={type:'count',cust:c,correct:n,opts:makeNumOpts(n,1),wrong:0};sndPop();}
        }
      }
      c.tx=sl.x;c.ty=sl.y;c.ts=sl.s;qi++;
@@ -576,7 +600,7 @@ function updateCustomers(dt){
            if(c.fl===2)G.shelfStock2=Math.max(0,G.shelfStock2-rnd(3,7));else G.shelfStock=Math.max(0,G.shelfStock-rnd(3,7));
            c.browseIdx++;
            if(c.browseIdx>=c.browsePts.length){c.state=c.fl===2?'down':'toqueue';} // selesai di atas -> turun dulu
-           else{const p=c.browsePts[c.browseIdx];c.tx=p.x;c.ty=p.y;c.browseT=rnd(0.8,1.9);}
+           else{const p=c.browsePts[c.browseIdx];c.tx=p.x;c.ty=p.y;c.browseT=c.shopFl===2?rnd(1.0,2.0):rnd(0.8,1.9);}
          }
        }else{c.x+=dx*Math.min(1,dt*2.4);c.y+=dy*Math.min(1,dt*2.4);}
      }
@@ -619,6 +643,13 @@ function addConfetti(x,y){for(let i=0;i<14;i++)G.particles.push({x:x+rnd(-16,16)
 function addCoinsFx(x,y,n){for(let i=0;i<Math.min(10,3+n/40);i++)G.particles.push({x:x+rnd(-14,14),y,vx:rnd(-30,30),vy:rnd(-120,-50),t:rnd(0.5,0.9),coin:true});}
 
 /* --- scan barang --- */
+// v1.4.1: SATUAN VISUAL satu entri barang, mengikuti gambar drawItem — 'strip' digambar
+// sebagai rentengan 3 sachet terpisah, 'eggs' nampan berisi 6 telur. Pemain menghitung
+// GAMBAR di belt, jadi kuis hitung Mode Anak wajib memakai satuan yang sama persis.
+function drawUnits(it){return it.sh==='strip'?3:it.sh==='eggs'?6:1;}
+// jumlah satuan yang BENAR-BENAR terlihat di belt utk pelanggan c (hanya barang yang
+// belum ter-scan yang digambar beltItems(); Kasir Kedua bisa sudah men-scan sebagian)
+function beltDrawCount(c){return c.items.filter(i=>!i.scanned).reduce((s,i)=>s+drawUnits(i),0);}
 function beltItems(){
  const c=activeCust();if(!c)return[];
  const list=c.items.filter(i=>!i.scanned);
@@ -781,8 +812,9 @@ function staffLogic(dt){
  // --- Kasir Kedua: scan otomatis pelanggan antrian ke-2 (jalur 2), 1 barang / 2.2 dtk ---
  if(S.staff.kasir2&&(S.expansion||0)>=3){
    G.autoT+=dt;
-   const serving=G.queue.filter(c=>c.state==='queue'||c.state==='register');
-   const target=serving[1];
+   // v1.4.1: target = pelanggan terdepan yang masih ANTRI (state 'queue'), tidak pernah
+   // pelanggan yang sedang di kasir — register kini lengket & bisa bukan serving[0] lagi
+   const target=G.queue.find(c=>c.state==='queue');
    if(target&&G.autoT>=2.2){
      G.autoT=0;
      const it=target.items.find(i=>!i.scanned);
@@ -800,16 +832,16 @@ function staffLogic(dt){
    const k2=G.k2;
    if(k2){
      if(k2.workT>0)k2.workT-=dt;
-     if(target){k2.tx=52;k2.ty=354;staffWalk(k2,dt,3);}
+     if(target){k2.tx=52;k2.ty=354+CY();staffWalk(k2,dt,3);}
      else if(k2.pauseT>0){k2.pauseT-=dt;k2.moving=false;}
      else if(staffWalk(k2,dt,1.7)){
-       if(Math.hypot(k2.x-52,k2.y-354)<10){k2.tx=168;k2.ty=330;k2.pauseT=rnd(0.8,1.4);}
-       else{k2.tx=52;k2.ty=354;k2.pauseT=rnd(1.6,2.6);}
+       if(Math.hypot(k2.x-52,k2.y-(354+CY()))<10){k2.tx=168;k2.ty=330+CY();k2.pauseT=rnd(0.8,1.4);}
+       else{k2.tx=52;k2.ty=354+CY();k2.pauseT=rnd(1.6,2.6);}
      }
    }
  }
  // --- Tumpahan: muncul sesekali (bisa di Lantai 2); CS menghampiri & membersihkan ---
- if(!G.spill){G.spillT-=dt;if(G.spillT<=0){G.spill={x:rnd(120,330),y:rnd(350,395),taps:0,fl:(floor2Owned()&&Math.random()<0.45)?2:1};G.spillT=rnd(30,50);}}
+ if(!G.spill){G.spillT-=dt;if(G.spillT<=0){G.spill={x:rnd(120,330),y:rnd(350+CY(),395+CY()),taps:0,fl:(floor2Owned()&&Math.random()<0.45)?2:1};G.spillT=rnd(30,50);}}
  if(S.staff.cleaning&&G.cs){
    const cs=G.cs;
    if(cs.tx===undefined){cs.tx=cs.x;cs.ty=cs.y;cs.pauseT=0;} // save sesi lama / objek parsial
@@ -821,11 +853,11 @@ function staffLogic(dt){
      const dx=G.spill.x-cs.x,dy=G.spill.y-cs.y,dist=Math.hypot(dx,dy);
      if(dist>14){cs.x+=dx*Math.min(1,dt*2.6);cs.y+=dy*Math.min(1,dt*2.6);cs.cleanT=0;cs.moving=true;}
      else{cs.moving=false;cs.cleanT+=dt;
-       if(cs.cleanT>=1.5){if(kidOn())addConfetti(G.spill.x,G.spill.y);addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;cs.tx=70;cs.ty=368;cs.pauseT=0;}}
+       if(cs.cleanT>=1.5){if(kidOn())addConfetti(G.spill.x,G.spill.y);addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;cs.tx=70;cs.ty=368+CY();cs.pauseT=0;}}
    }
    else{ // tidak ada tumpahan: patroli pelan keliling lantai tempat dia berada
      if(cs.pauseT>0){cs.pauseT-=dt;cs.moving=false;}
-     else if(staffWalk(cs,dt,1.5)){const nx=pick(CS_PATROL);cs.tx=nx[0];cs.ty=nx[1];cs.pauseT=rnd(0.8,1.8);}
+     else if(staffWalk(cs,dt,1.5)){const nx=pick(CS_PATROL);cs.tx=nx[0];cs.ty=nx[1]+(nx[1]>=330?CY():0);cs.pauseT=rnd(0.8,1.8);}
    }
  }
  // --- Manager: berkeliling toko mengawasi (rute titik-titik lantai 1, berhenti sejenak) ---
@@ -833,7 +865,7 @@ function staffLogic(dt){
    const mg=G.mgr;
    if(mg){
      if(mg.pauseT>0){mg.pauseT-=dt;mg.moving=false;}
-     else if(staffWalk(mg,dt,1.4)){mg.wp=(mg.wp+1)%MGR_ROUTE.length;mg.tx=MGR_ROUTE[mg.wp][0];mg.ty=MGR_ROUTE[mg.wp][1];mg.pauseT=rnd(1.2,2.2);}
+     else if(staffWalk(mg,dt,1.4)){mg.wp=(mg.wp+1)%MGR_ROUTE.length;mg.tx=MGR_ROUTE[mg.wp][0];mg.ty=MGR_ROUTE[mg.wp][1]+(MGR_ROUTE[mg.wp][1]>=330?CY():0);mg.pauseT=rnd(1.2,2.2);}
    }
    // motivasi: sekali sehari saat >=2 pelanggan menunggu (efek sama, kini dari posisi manager)
    if(!G.mgrDone){
@@ -896,7 +928,7 @@ function drawStairs(up){
 /* v1.4.0: adegan LANTAI 2 — jendela besar, rak berisi 6 produk atas, railing balkon.
    Tanpa register/kasir (stasiun kerja pemain tetap di Lantai 1). */
 function drawStore2(areaIdx){
- const th=themeId();
+ const th=themeId();const cy=CY(); // v1.4.1: railing/pulau ikut tata letak layar tinggi
  ctx.fillStyle=th==='tradisional'?'#f0dcbc':'#f3e2c7';ctx.fillRect(0,56,W,118);
  // jendela besar memandang keluar
  rr(66,64,288,56,8,'#8ab8d9');rr(70,68,280,48,6,'#cdeefb');
@@ -906,6 +938,12 @@ function drawStore2(areaIdx){
  ctx.fillStyle='#3fbf72';ctx.beginPath();ctx.ellipse(90,116,60,10,0,0,7);ctx.ellipse(340,116,70,10,0,0,7);ctx.fill(); // pepohonan di luar
  // papan nama lantai 2
  rr(96,128,228,30,8,'#9b59d0');txt('🏬 LANTAI 2',210,143,14,'#fff','center',true);
+ // v1.4.1 dekor dinding L2: poster promo di kiri-kanan jendela + untaian bendera
+ rr(14,64,44,54,4,'#e2543e');txt('PROMO',36,82,9,'#fff','center',true);txt('⭐',36,102,13,'#fff','center');
+ rr(362,64,44,54,4,'#2a6ad4');txt('BARU!',384,82,9,'#fff','center',true);txt('🆕',384,102,13,'#fff','center');
+ const bcols=['#e23b3b','#f5a623','#3fbf72','#35a7e8','#9b59d0'];
+ ctx.strokeStyle='rgba(70,50,20,0.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(16,162);ctx.quadraticCurveTo(150,178,284,162);ctx.stroke();
+ for(let i=0;i<7;i++){const fx=32+i*40,fy=166+Math.sin(i/6*Math.PI)*7;ctx.fillStyle=bcols[i%5];ctx.beginPath();ctx.moveTo(fx-7,fy);ctx.lineTo(fx+7,fy);ctx.lineTo(fx,fy+11);ctx.closePath();ctx.fill();}
  // lantai kayu terang, diperpanjang sampai dasar layar
  ctx.fillStyle='#dcb57e';ctx.fillRect(0,174,W,H-174);
  ctx.strokeStyle='rgba(120,72,20,0.25)';ctx.lineWidth=2;
@@ -917,7 +955,8 @@ function drawStore2(areaIdx){
    ctx.fillStyle='#eef4f9';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+10,ay-9);ctx.lineTo(ax+aw+10,ay-9);ctx.lineTo(ax+aw,ay);ctx.closePath();ctx.fill();
    rr(ax,ay,aw,38,3,'#d7e1ea');
    items.forEach((it,ix)=>{const bw=Math.min(44,(aw-20)/Math.max(1,items.length)-8),bx=ax+10+ix*((aw-20)/Math.max(1,items.length));
-     rr(bx,ay+7,bw,24,2,it.c);rr(bx,ay+7,bw,5,2,'rgba(255,255,255,0.45)');txt(it.t,bx+bw/2,ay+22,6,'#22314d','center',true);});
+     rr(bx,ay+7,bw,24,2,it.c);rr(bx,ay+7,bw,5,2,'rgba(255,255,255,0.45)');
+     drawItem(it,bx+bw/2,ay+19,0.52);}); // v1.4.1: produk ASLI tergambar di rak (dulu cuma kotak warna + label kecil)
    rr(ax,ay+36,aw,5,2,'#5b7d99');
  }
  aisle2(24,198,306,up.slice(0,3));aisle2(24,250,272,up.slice(3,6));
@@ -925,15 +964,24 @@ function drawStore2(areaIdx){
  // bangku santai + pot tanaman di lantai 2
  rr(28,336,58,9,3,'#a9743a');rr(32,345,6,14,2,'#7a5226');rr(76,345,6,14,2,'#7a5226');
  for(const px of [128,196]){rr(px,348,16,14,3,'#b56545');rr(px+2,344,12,5,2,'#96503a');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px+8,340,8,0,7);ctx.fill();}
+ // v1.4.1: pulau promo di tengah lantai 2 — meja display, papan PROMO, produk asli, pot
+ const iy=368+Math.round(cy*0.5);
+ rr(118,iy,184,12,4,'#a9743a');rr(126,iy+12,8,16,3,'#7a5226');rr(286,iy+12,8,16,3,'#7a5226');
+ rr(120,iy-32,30,17,4,'#e2543e');txt('PROMO',135,iy-23,8,'#fff','center',true);
+ ctx.strokeStyle='#7a5226';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(135,iy-15);ctx.lineTo(135,iy);ctx.stroke();
+ drawItem(up[0],166,iy-13,0.6);drawItem(up[3],218,iy-13,0.6);drawItem(up[5],270,iy-13,0.6);
+ for(const px of [92,320]){rr(px,iy+8,16,14,3,'#b56545');rr(px+2,iy+4,12,5,2,'#96503a');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px+8,iy,8,0,7);ctx.fill();}
  drawStairs(false);
  // railing balkon: tepi lantai 2 menghadap bawah (di bawahnya gelap = void ke lantai 1)
- ctx.fillStyle='rgba(34,49,77,0.30)';ctx.fillRect(0,404,348,Math.max(0,H-148-404));
- ctx.fillStyle='#7a5226';ctx.fillRect(0,400,348,7);
- for(let px=6;px<348;px+=24)rr(px,407,5,24,2,'#8a5a2a');
+ // v1.4.1: ikut turun sejauh CY di layar tinggi -> void gelap menyusut, lantai terasa penuh
+ ctx.fillStyle='rgba(34,49,77,0.30)';ctx.fillRect(0,404+cy,348,Math.max(0,H-148-(404+cy)));
+ ctx.fillStyle='#7a5226';ctx.fillRect(0,400+cy,348,7);
+ for(let px=6;px<348;px+=24)rr(px,407+cy,5,24,2,'#8a5a2a');
  txt('LANTAI 1',60,H-190,10,'rgba(255,255,255,0.5)','center',true);
 }
 function drawStore(areaIdx){
  const a=AREAS[areaIdx];const th=themeId();const exp=S.expansion||0;
+ const cy=CY(); // v1.4.1: blok kasir/belt digambar lebih rendah di layar tinggi (CY=0 di 640)
  const wallC={modern:a.wall,tradisional:'#eccfa3',segar:'#cdeecb',retro:'#f0c8d8'}[th];
  const floorC={modern:a.floor,tradisional:'#b57e46',segar:'#dcb57e',retro:'#e9e2d0'}[th];
  // ===== dinding (per tema) =====
@@ -1027,15 +1075,15 @@ function drawStore(areaIdx){
  if(exp>=1){for(let i=0;i<2;i++){const cx=352,cy=330-i*17;rr(cx,cy,56,17,3,'#a9743a');rr(cx,cy,56,5,2,'#c98f52');
    const fr=['#e23b3b','#ffd76a','#3fbf72','#f07d18'];for(let f=0;f<4;f++){ctx.fillStyle=fr[(f+i)%4];ctx.beginPath();ctx.arc(cx+10+f*12,cy-2,5,0,7);ctx.fill();}}}
  if(floor2Owned())drawStairs(true); // v1.4.0: tangga muncul setelah Lantai 2 dibeli
- if(th==='tradisional'){for(const px of [86,330]){rr(px,352,16,14,3,'#b56545');rr(px+2,348,12,5,2,'#96503a');}} // pot tanah liat
- if(th==='segar'){for(const px of [196,404]){rr(px-8,336,16,13,3,'#3fbf72');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px,332,8,0,7);ctx.fill();}} // pot tanaman
+ if(th==='tradisional'){for(const px of [86,330]){rr(px,352+cy,16,14,3,'#b56545');rr(px+2,348+cy,12,5,2,'#96503a');}} // pot tanah liat
+ if(th==='segar'){for(const px of [196,404]){rr(px-8,336+cy,16,13,3,'#3fbf72');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px,332+cy,8,0,7);ctx.fill();}} // pot tanaman
  // tumpahan + ember pel (detail hidup)
- ctx.fillStyle='rgba(140,210,245,0.55)';ctx.beginPath();ctx.ellipse(178,362,22,6,0,0,7);ctx.fill();
- rr(196,336,13,15,2,'#8a97a5');ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(202,336);ctx.lineTo(190,318);ctx.stroke();
+ ctx.fillStyle='rgba(140,210,245,0.55)';ctx.beginPath();ctx.ellipse(178,362+cy,22,6,0,0,7);ctx.fill();
+ rr(196,336+cy,13,15,2,'#8a97a5');ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(202,336+cy);ctx.lineTo(190,318+cy);ctx.stroke();
  // Antrian Nyaman terlihat: bangku tunggu (Lv>=1) + tali antrian (Lv>=3)
- if(upgLvl('comfy')>=1){rr(8,352,52,8,3,'#8a5a2a');rr(12,360,6,16,2,'#6a4a1a');rr(50,360,6,16,2,'#6a4a1a');rr(8,344,52,7,3,'#a9743a');}
- if(upgLvl('comfy')>=3){for(const px of [128,168]){ctx.fillStyle='#c9a227';ctx.beginPath();ctx.arc(px,318,5,0,7);ctx.fill();rr(px-2,318,4,34,2,'#8a6d1a');}
-   ctx.strokeStyle='#c0392b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(128,324);ctx.quadraticCurveTo(148,336,168,324);ctx.stroke();}
+ if(upgLvl('comfy')>=1){rr(8,352+cy,52,8,3,'#8a5a2a');rr(12,360+cy,6,16,2,'#6a4a1a');rr(50,360+cy,6,16,2,'#6a4a1a');rr(8,344+cy,52,7,3,'#a9743a');}
+ if(upgLvl('comfy')>=3){for(const px of [128,168]){ctx.fillStyle='#c9a227';ctx.beginPath();ctx.arc(px,318+cy,5,0,7);ctx.fill();rr(px-2,318+cy,4,34,2,'#8a6d1a');}
+   ctx.strokeStyle='#c0392b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(128,324+cy);ctx.quadraticCurveTo(148,336+cy,168,324+cy);ctx.stroke();}
  // Dekorasi terlihat: banner promo (Lv>=2), balon (Lv>=3), untaian bendera (Lv>=4 / bawaan Retro), bintang (Lv>=5)
  const dec=upgLvl('decor');
  if(dec>=2){rr(140,102,140,24,6,'#e2543e');txt('★ PROMO ★',210,114,13,'#fff','center',true);}
@@ -1046,23 +1094,23 @@ function drawStore(areaIdx){
    for(let i=0;i<10;i++){const fx=20+i*42,fy=66+Math.sin(i/9*Math.PI)*10;ctx.fillStyle=cols[i%5];ctx.beginPath();ctx.moveTo(fx-8,fy);ctx.lineTo(fx+8,fy);ctx.lineTo(fx,fy+13);ctx.closePath();ctx.fill();}}
  if(dec>=5){for(let i=0;i<7;i++)txt('⭐',90+i*40,140,11,'#f5a623','center');}
  // kasir (kamu!) di kanan depan, belakang meja register
- drawCashier(352,346,1.04);
+ drawCashier(352,346+cy,1.04);
  // Kasir Kedua (pegawai) di jalur 2 bila sudah direkrut + ekspansi 3 — v1.4.0: posisinya
  // HIDUP dari G.k2 (berjaga di konter / jalan santai), bukan patung di titik tetap
- if(exp>=3&&S.staff&&S.staff.kasir2){const kp=(G&&G.k2)?G.k2:{x:52,y:354,workT:0};
+ if(exp>=3&&S.staff&&S.staff.kasir2){const kp=(G&&G.k2)?G.k2:{x:52,y:354+cy,workT:0};
    drawCashierFigure(kp.x,kp.y+(kp.workT>0?Math.sin(performance.now()/100)*1.6:0),0.92,'celemek');}
  // meja kasir / counter foreground
- ctx.fillStyle='rgba(0,0,0,0.20)';ctx.beginPath();ctx.ellipse(210,486,215,16,0,0,7);ctx.fill();
- rr(6,408,408,84,10,'#546a7a');rr(6,408,408,20,10,'#7d99ad');
+ ctx.fillStyle='rgba(0,0,0,0.20)';ctx.beginPath();ctx.ellipse(210,486+cy,215,16,0,0,7);ctx.fill();
+ rr(6,408+cy,408,84,10,'#546a7a');rr(6,408+cy,408,20,10,'#7d99ad');
  // register kasir di atas counter + scanner genggam (Scanner Lv>=1)
- rr(306,382,76,28,5,'#2e3440');rr(312,387,34,15,3,'#9fe8c9');txt('Rp',329,395,9,'#1d5c40','center',true);
- for(let bI=0;bI<3;bI++){ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(356+bI*9,395,3,0,7);ctx.fill();}
- if(upgLvl('scanner')>=1){rr(288,394,14,18,3,'#22314d');rr(291,388,8,8,2,'#e23b3b');} // scanner genggam di samping register
+ rr(306,382+cy,76,28,5,'#2e3440');rr(312,387+cy,34,15,3,'#9fe8c9');txt('Rp',329,395+cy,9,'#1d5c40','center',true);
+ for(let bI=0;bI<3;bI++){ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(356+bI*9,395+cy,3,0,7);ctx.fill();}
+ if(upgLvl('scanner')>=1){rr(288,394+cy,14,18,3,'#22314d');rr(291,388+cy,8,8,2,'#e23b3b');} // scanner genggam di samping register
  // Ekspansi 3: register jalur 2 di ujung kiri counter + papan KASIR 2
- if(exp>=3){rr(20,382,64,28,5,'#2e3440');rr(26,387,30,15,3,'#9fe8c9');txt('Rp',41,395,9,'#1d5c40','center',true);
-   ctx.strokeStyle='#546a7a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(52,382);ctx.lineTo(52,362);ctx.stroke();
-   rr(14,340,76,22,6,'#2a6ad4');txt(t('lane2'),52,351,10,'#fff','center',true);
-   if(!(typeof S!=='undefined'&&S.staff&&S.staff.kasir2))txt(t('soon'),52,376,9,'#ffd76a','center',true); // SEGERA sampai Kasir Kedua direkrut
+ if(exp>=3){rr(20,382+cy,64,28,5,'#2e3440');rr(26,387+cy,30,15,3,'#9fe8c9');txt('Rp',41,395+cy,9,'#1d5c40','center',true);
+   ctx.strokeStyle='#546a7a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(52,382+cy);ctx.lineTo(52,362+cy);ctx.stroke();
+   rr(14,340+cy,76,22,6,'#2a6ad4');txt(t('lane2'),52,351+cy,10,'#fff','center',true);
+   if(!(typeof S!=='undefined'&&S.staff&&S.staff.kasir2))txt(t('soon'),52,376+cy,9,'#ffd76a','center',true); // SEGERA sampai Kasir Kedua direkrut
    }
  // Area besar (Supermarket ke atas): freezer kedua + kulkas ekstra di kiri
  if(areaIdx>=3){ctx.fillStyle='rgba(0,0,0,0.15)';ctx.beginPath();ctx.ellipse(150,344,55,7,0,0,7);ctx.fill();
@@ -1071,19 +1119,19 @@ function drawStore(areaIdx){
  if(areaIdx>=4){rr(70,102,50,72,4,'#dfe9f2');rr(74,106,42,52,3,'rgba(160,220,250,0.65)');
    const bc2=['#f5a623','#e23b3b','#3fbf72','#35a7e8'];for(let rI=0;rI<3;rI++)for(let bI=0;bI<3;bI++)rr(78+bI*12,112+rI*15,8,12,2,bc2[(bI+rI)%4]);rr(74,160,42,9,2,'#9fb6c6');}
  // Dekorasi Lv>=1: pot tanaman di counter
- if(dec>=1){rr(392,394,15,12,3,'#b56545');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(399,390,8,0,7);ctx.fill();}
+ if(dec>=1){rr(392,394+cy,15,12,3,'#b56545');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(399,390+cy,8,0,7);ctx.fill();}
  // belt conveyor (kiri-tengah) — Slot Belt Ekstra: jalur atas + pembatas tengah terlihat
  const beltLv=upgLvl('belt');
- if(beltLv>=1){rr(18,412,252,18,7,'#39424f');ctx.fillStyle='#4c5768';for(let x=26;x<262;x+=26)ctx.fillRect(x,412,11,18);}
- rr(18,436,252,44,8,'#2e3440');
- ctx.save();ctx.beginPath();ctx.roundRect(18,436,252,44,8);ctx.clip();
+ if(beltLv>=1){rr(18,412+cy,252,18,7,'#39424f');ctx.fillStyle='#4c5768';for(let x=26;x<262;x+=26)ctx.fillRect(x,412+cy,11,18);}
+ rr(18,436+cy,252,44,8,'#2e3440');
+ ctx.save();ctx.beginPath();ctx.roundRect(18,436+cy,252,44,8);ctx.clip();
  ctx.fillStyle='#454e5e';const off=(performance.now()/28)%26;
- for(let x=-26+off;x<280;x+=26){ctx.fillRect(x,436,13,44);}
+ for(let x=-26+off;x<280;x+=26){ctx.fillRect(x,436+cy,13,44);}
  ctx.restore();
- if(beltLv>=2){ctx.fillStyle='#ffd76a';ctx.fillRect(18,456,252,3);} // pembatas jalur emas
- txt('◀ ◀ ◀',46,424,11,'#dfe9f2','left',true);
+ if(beltLv>=2){ctx.fillStyle='#ffd76a';ctx.fillRect(18,456+cy,252,3);} // pembatas jalur emas
+ txt('◀ ◀ ◀',46,424+cy,11,'#dfe9f2','left',true);
  // area kantong (kanan)
- rr(282,436,126,44,8,'#3fbf72');txt('🛍️ '+t('bag'),345,458,12,'#fff','center',true);
+ rr(282,436+cy,126,44,8,'#3fbf72');txt('🛍️ '+t('bag'),345,458+cy,12,'#fff','center',true);
 }
 /* stage: 0 SABAR, 1 BOSEN, 2 GAK SABAR, 3 MARAH (dari moodStage) */
 function drawPerson(x,y,s,skin,shirt,stage,seed){
@@ -1368,6 +1416,7 @@ function drawHUD(){
 }
 function drawPlay(){
  const vf=G.viewFloor||1; // v1.4.0: lantai yang sedang dilihat (1/2)
+ const pg=PG(),cy=CY(); // v1.4.1: panel struk tumbuh (pg) & belt bergeser (cy) di layar tinggi
  if(floor2Owned()&&vf===2)drawStore2(G.cfg.area);else drawStore(G.cfg.area);
  // meter stok rak lantai yang dilihat + label rak kosong
  const stk=vf===2?G.shelfStock2:G.shelfStock;
@@ -1410,13 +1459,13 @@ function drawPlay(){
  // barang di belt (bisa di-tap) — belt & register hanya ada di Lantai 1
  const items=vf===1?beltItems():[];
  const bScale=G.kid?(items.length>4?1.0:1.25):1, bSpace=items.length>4?56:64, bX0=items.length>4?44:52;
- items.forEach((it,i)=>{it.x=bX0+i*bSpace;it.y=458;it.s=bScale;drawItem(it,it.x,it.y,bScale);});
+ items.forEach((it,i)=>{it.x=bX0+i*bSpace;it.y=458+cy;it.s=bScale;drawItem(it,it.x,it.y,bScale);});
  // Scanner Lv>=2: gerbang laser di atas belt
  if(vf===1&&upgLvl('scanner')>=2){const gw=items.length>4?300:280;
-   ctx.strokeStyle='#546a7a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(24,486);ctx.lineTo(24,428);ctx.lineTo(24+gw,428);ctx.lineTo(24+gw,486);ctx.stroke();
-   ctx.strokeStyle='rgba(226,59,59,0.75)';ctx.lineWidth=2;const lo=428+((performance.now()/9)%52);
+   ctx.strokeStyle='#546a7a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(24,486+cy);ctx.lineTo(24,428+cy);ctx.lineTo(24+gw,428+cy);ctx.lineTo(24+gw,486+cy);ctx.stroke();
+   ctx.strokeStyle='rgba(226,59,59,0.75)';ctx.lineWidth=2;const lo=428+cy+((performance.now()/9)%52);
    ctx.beginPath();ctx.moveTo(26,lo);ctx.lineTo(22+gw,lo);ctx.stroke();
-   txt('📷',24+gw/2,420,11,'#fff','center');}
+   txt('📷',24+gw/2,420+cy,11,'#fff','center');}
  // barang yg lagi meluncur ke kantong
  const c=activeCust();
  if(c&&vf===1)for(const it of c.items)if(it.anim>0&&it.anim<1)drawItem(it,it.x,it.y,it.s||1);
@@ -1428,18 +1477,19 @@ function drawPlay(){
  }
  // panel bawah: struk + info — v1.4.0: dijangkar ke BAWAH layar nyata (translate + BOY)
  ctx.save();ctx.translate(0,H-640);BOY=H-640;
- rr(0,492,W,148,0,'#f7f3e8');
- txt('🧾 '+t('receipt'),12,508,13,'#5a4632','left',true);
+ rr(0,492-pg,W,148+pg,0,'#f7f3e8'); // v1.4.1: panel menyerap 30% ruang ekstra layar tinggi
+ txt('🧾 '+t('receipt'),12,508-pg,13,'#5a4632','left',true);
  const total=G.receipt.reduce((s,i)=>s+i.p,0);
- txt(t('total')+': '+rp(total),408,508,13,'#5a4632','right',true);
- G.receipt.slice(G.kid?-2:-3).forEach((it,i)=>{txt('• '+itemName(it)+' — '+rp(it.p),12,528+i*17,12,'#7a6a52','left');});
+ txt(t('total')+': '+rp(total),408,508-pg,13,'#5a4632','right',true);
+ const maxLines=(G.kid?2:3)+Math.floor(pg/17); // panel lebih tinggi -> lebih banyak baris struk muat
+ G.receipt.slice(-maxLines).forEach((it,i)=>{txt('• '+itemName(it)+' — '+rp(it.p),12,528-pg+i*17,12,'#7a6a52','left');});
  // Mode Anak: total berjalan dibangun langkah demi langkah, angka besar ramah anak
  if(G.kid&&G.receipt.length>=2){const tot=G.receipt.reduce((s,i)=>s+i.p,0),last=G.receipt[G.receipt.length-1].p;
    txt(rp(tot-last)+' + '+rp(last)+' = '+rp(tot),12,568,14,'#2a9d4f','left',true);}
  else if(G.kid&&G.receipt.length===1){txt(t('kid_temp_total',{v:rp(G.receipt[0].p)}),12,568,14,'#2a9d4f','left',true);}
- if(vf===2)txt(t('fl_serve_hint'),12,528,12,'#c0392b','left');
- else if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt(t('all_scanned'),12,528,12,'#2a9d4f','left');
- if(!c&&vf===1)txt(G.spawned>=G.cfg.customers?t('last_done'):t('waiting'),12,528,13,'#7a6a52','left');
+ if(vf===2)txt(t('fl_serve_hint'),12,528-pg,12,'#c0392b','left');
+ else if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt(t('all_scanned'),12,528-pg,12,'#2a9d4f','left');
+ if(!c&&vf===1)txt(G.spawned>=G.cfg.customers?t('last_done'):t('waiting'),12,528-pg,13,'#7a6a52','left');
  txt('👥 '+t('served_lbl')+': '+G.served+'/'+G.cfg.customers,12,592,13,'#5a4632','left',true);
  txt('⭐ '+t('hearts_lbl')+': '+'❤️'.repeat(Math.max(0,G.hearts)),12,616,12,'#5a4632','left');
  btn(322,588,88,36,'🏠 '+t('lobby_btn'),'lobby',{color:'#546a7a',size:12});
