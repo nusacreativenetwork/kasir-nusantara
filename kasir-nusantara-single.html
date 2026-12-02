@@ -13,6 +13,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="cv" width="420" height="640"></canvas></div>
+<input type="file" id="fotoInput" accept="image/*" style="display:none">
 <script>
 'use strict';
 /* ============================================================
@@ -36,26 +37,26 @@ const rp=n=>'Rp '+(n*100).toLocaleString('id-ID'); // harga disimpan dlm "koin" 
 
 /* Katalog barang minimarket: p = harga (koin), c = warna kemasan, t = label */
 const ITEMS=[
- {n:'Indomie Goreng',p:35,c:'#e23b3b',t:'INDOMIE'},
- {n:'Aqua 600ml',p:40,c:'#35a7e8',t:'AQUA'},
- {n:'Kopi Kapal Api',p:120,c:'#5b3a24',t:'KOPI'},
- {n:'Beras 5kg',p:680,c:'#e8e2d2',t:'BERAS'},
- {n:'Telur 1kg',p:280,c:'#f2cf9a',t:'TELUR'},
- {n:'Susu Ultra 1L',p:75,c:'#3f6fd8',t:'ULTRA'},
- {n:'Roti Sari Roti',p:150,c:'#f5a623',t:'ROTI'},
- {n:'Sabun Lifebuoy',p:55,c:'#d42a2a',t:'SABUN'},
- {n:'Shampo Sachet',p:10,c:'#9b59d0',t:'SHAMPO'},
- {n:'Biskuit Roma',p:90,c:'#c0392b',t:'ROMA'},
- {n:'Teh Botol Sosro',p:50,c:'#8a4b2a',t:'TEH'},
- {n:'Minyak Goreng 1L',p:220,c:'#f7d038',t:'MINYAK'},
- {n:'Gula Pasir 1kg',p:170,c:'#f4f4f4',t:'GULA'},
- {n:'Chitato',p:110,c:'#f07d18',t:'CHITATO'},
- {n:'Kecap Bango',p:130,c:'#3a2a1a',t:'KECAP'},
- {n:'Sarden ABC',p:140,c:'#2a7ab0',t:'SARDEN'},
- {n:'Mie Sedaap',p:32,c:'#f06418',t:'SEDAAP'},
- {n:'Pocari Sweat',p:80,c:'#4fc3e8',t:'POCARI'},
- {n:'Beng-Beng',p:25,c:'#7a3b12',t:'BENGBENG'},
- {n:'Susu Kental Manis',p:95,c:'#e8b93b',t:'SKM'},
+ {n:'Indomie Goreng',ne:'Indomie Goreng',p:35,c:'#e23b3b',t:'INDOMIE',sh:'noodle'},
+ {n:'Aqua 600ml',ne:'Aqua 600ml',p:40,c:'#35a7e8',t:'AQUA',sh:'bottle'},
+ {n:'Kopi Kapal Api',ne:'Kopi Kapal Api',p:120,c:'#5b3a24',t:'KOPI',sh:'sachet'},
+ {n:'Beras 5kg',ne:'Rice 5kg',p:680,c:'#e8e2d2',t:'BERAS',sh:'sack'},
+ {n:'Telur 1kg',ne:'Eggs 1kg',p:280,c:'#f2cf9a',t:'TELUR',sh:'eggs'},
+ {n:'Susu Ultra 1L',ne:'Susu Ultra 1L',p:75,c:'#3f6fd8',t:'ULTRA',sh:'carton'},
+ {n:'Roti Sari Roti',ne:'Roti Sari Roti',p:150,c:'#f5a623',t:'ROTI',sh:'loaf'},
+ {n:'Sabun Lifebuoy',ne:'Lifebuoy Soap',p:55,c:'#d42a2a',t:'SABUN',sh:'bar'},
+ {n:'Shampo Sachet',ne:'Shampoo Sachet',p:10,c:'#9b59d0',t:'SHAMPO',sh:'strip'},
+ {n:'Biskuit Roma',ne:'Roma Biscuits',p:90,c:'#c0392b',t:'ROMA',sh:'biscuit'},
+ {n:'Teh Botol Sosro',ne:'Teh Botol Sosro',p:50,c:'#8a4b2a',t:'TEH',sh:'bottleSq'},
+ {n:'Minyak Goreng 1L',ne:'Cooking Oil 1L',p:220,c:'#f7d038',t:'MINYAK',sh:'oil'},
+ {n:'Gula Pasir 1kg',ne:'Sugar 1kg',p:170,c:'#f4f4f4',t:'GULA',sh:'sugarbag'},
+ {n:'Chitato',ne:'Chitato',p:110,c:'#f07d18',t:'CHITATO',sh:'chips'},
+ {n:'Kecap Bango',ne:'Kecap Bango',p:130,c:'#3a2a1a',t:'KECAP',sh:'sauce'},
+ {n:'Sarden ABC',ne:'ABC Sardines',p:140,c:'#2a7ab0',t:'SARDEN',sh:'can'},
+ {n:'Mie Sedaap',ne:'Mie Sedaap',p:32,c:'#f06418',t:'SEDAAP',sh:'noodle2'},
+ {n:'Pocari Sweat',ne:'Pocari Sweat',p:80,c:'#4fc3e8',t:'POCARI',sh:'sport'},
+ {n:'Beng-Beng',ne:'Beng-Beng',p:25,c:'#7a3b12',t:'BENGBENG',sh:'choco'},
+ {n:'Susu Kental Manis',ne:'Sweetened Milk',p:95,c:'#e8b93b',t:'SKM',sh:'canMilk'},
 ];
 const NAMES=['Bu Sari','Pak Budi','Mbak Rina','Mas Andi','Bu Tini','Pak Haji','Mbak Dewi','Mas Rizki','Bu Ani','Pak Joko','Mbak Putri','Mas Dimas','Bu Ratna','Pak Agus','Mbak Sinta'];
 const SKIN_TONES=['#f2c79b','#e0aa72','#c98a54','#a86a3c'];
@@ -64,64 +65,266 @@ const AREAS=[
  {name:'Warung Kecil',wall:'#a9cdec',floor:'#c99f66',trim:'#2a5a8a'},
  {name:'Minimarket',wall:'#9fd0e8',floor:'#cf9f5f',trim:'#1f6a9a'},
  {name:'Supermarket Mini',wall:'#b3c4ee',floor:'#d8a86a',trim:'#3a4a9a'},
+ {name:'Supermarket',wall:'#a8dcc0',floor:'#dcae72',trim:'#1f7a4a'},
+ {name:'Hypermarket Mini',wall:'#d9c2ee',floor:'#e2b478',trim:'#5a2a8a'},
 ];
 /* Upgrade toko: biaya per level */
 const UPGRADES=[
- {id:'scanner',name:'Scanner Cepat',desc:'Cooldown scan makin singkat',cost:[450,900,1650,2700,4200],max:5,icon:'📷'},
- {id:'comfy',name:'Antrian Nyaman',desc:'Kesabaran pelanggan turun lebih lambat',cost:[450,900,1650,2700,4200],max:5,icon:'🪑'},
- {id:'belt',name:'Slot Belt Ekstra',desc:'+1 barang tampil di belt per level',cost:[750,1800],max:2,icon:'🎞️'},
- {id:'decor',name:'Dekorasi Toko',desc:'Tip pelanggan makin besar',cost:[600,1200,2100,3300,5100],max:5,icon:'🎀'},
+ {id:'scanner',cost:[450,900,1650,2700,4200],max:5,icon:'📷'},
+ {id:'comfy',cost:[450,900,1650,2700,4200],max:5,icon:'🪑'},
+ {id:'belt',cost:[750,1800],max:2,icon:'🎞️'},
+ {id:'decor',cost:[600,1200,2100,3300,5100],max:5,icon:'🎀'},
 ];
+/* Skin kasir v1.3: tiap skin = OUTFIT beneran beda bentuk/pola/aksesoris (digambar di drawCashierFigure) */
 const CASHIER_SKINS=[
- {id:'default',name:'Seragam Merah',price:0,shirt:'#d42a2a',hat:'#d42a2a'},
- {id:'biru',name:'Seragam Biru',price:300,shirt:'#2a6ad4',hat:'#2a6ad4'},
- {id:'hijau',name:'Seragam Hijau',price:300,shirt:'#2aa84f',hat:'#2aa84f'},
- {id:'batik',name:'Batik Nusantara',price:800,shirt:'#8a5a2a',hat:'#5b3a24'},
- {id:'emas',name:'Seragam Emas',price:2000,shirt:'#e8b93b',hat:'#b8860b'},
+ {id:'polos',price:0,shirt:'#d42a2a'},
+ {id:'celemek',price:300,shirt:'#2a6ad4'},
+ {id:'batik',price:800,shirt:'#8a5a2a'},
+ {id:'hoodie',price:1200,shirt:'#2a9d8f'},
+ {id:'retro',price:1500,shirt:'#e2543e'},
+ {id:'rompi',price:2000,shirt:'#f4f4f4'},
 ];
+/* Tema toko v1.3: tiap tema mengubah struktur & dekor (rak, lantai, properti), bukan cuma warna dinding */
 const STORE_SKINS=[
- {id:'klasik',name:'Toko Klasik',price:0,wall:null},
- {id:'laut',name:'Tema Laut',price:400,wall:'#a8d8f0'},
- {id:'sakura',name:'Tema Sakura',price:700,wall:'#f5c8d8'},
- {id:'malam',name:'Tema Malam',price:1200,wall:'#5a6a9a'},
+ {id:'modern',price:0},
+ {id:'tradisional',price:600},
+ {id:'segar',price:900},
+ {id:'retro',price:1400},
 ];
+/* Perluas Toko: tangga ekspansi (dibeli pakai koin), tiap level menambah fixture visual + efek gameplay */
+const EXPANSIONS=[
+ {price:5000},
+ {price:15000},
+ {price:40000},
+];
+/* Avatar profil: yg terkunci dibuka dgn memiliki skin kasir yg cocok (aturan seri) */
+const AVATARS=[
+ {id:'kasir',skin:null},
+ {id:'ceria',skin:null},
+ {id:'topi',skin:'celemek'},
+ {id:'hijab',skin:'batik'},
+ {id:'headset',skin:'hoodie'},
+ {id:'sanggul',skin:'retro'},
+ {id:'kacamata',skin:'rompi'},
+ {id:'kumis',skin:'rompi'},
+];
+/* Pegawai: rekrut sekali bayar, kerja permanen */
+const EMPLOYEES=[
+ {id:'restock',cost:5000},
+ {id:'cleaning',cost:4000},
+ {id:'kasir2',cost:8000,needExp:3},
+ {id:'manager',cost:12000},
+];
+/* VIP: poin = bintang*120 + total koin diraih/40. Level 1..10, perk bertumpuk */
+const VIP_THRESH=[0,250,700,1400,2400,3800,5800,8500,12000,17000,24000];
+function vipPoints(){return (S.totalStars||0)*120+Math.floor((S.stats.earned||0)/40);}
+function vipLevel(){const p=vipPoints();let lv=1;for(let i=0;i<VIP_THRESH.length;i++)if(p>=VIP_THRESH[i])lv=i+1;return Math.min(10,lv);}
+function vipTip(){return (vipLevel()-1)*0.02;}
+function vipDisc(){return (vipLevel()-1)*0.02;}
+function priceOf(base){return base<=0?0:Math.max(1,Math.round(base*(1-vipDisc())));}
+/* Gelar (titles): diturunkan dari statistik — otomatis tersimpan lewat stats */
+const TITLES=[
+ {id:'kilat',ok:()=> (S.stats.bestCombo||0)>=10},
+ {id:'kembalian',ok:()=> (S.stats.changeOk||0)>=50},
+ {id:'senyum',ok:()=> (S.stats.happy||0)>=300},
+ {id:'hitung',ok:()=> (S.stats.quizzesOk||0)+(S.stats.priceChecks||0)>=30},
+ {id:'bos',ok:()=> (S.expansion||0)>=3},
+ {id:'veteran',ok:()=> (S.day||1)>=60},
+ {id:'kolektor',ok:()=> S.cashierSkins.length+S.storeSkins.length>=6},
+ {id:'sejuta',ok:()=> (S.stats.earned||0)>=500000},
+];
+function titlesOwned(){return TITLES.filter(x=>x.ok()).map(x=>x.id);}
+/* Bingkai foto profil: ORIGINAL tema minimarket/kasir (bukan punya game lain), dibuka via VIP */
+const FRAMES=[
+ {id:'struk',vip:1},{id:'keranjang',vip:2},{id:'daun',vip:3},{id:'neon',vip:5},
+ {id:'koin',vip:7},{id:'permen',vip:8},{id:'bintang',vip:10},
+];
+function buyEmployee(id){
+ const e=EMPLOYEES.find(x=>x.id===id);if(!e||S.staff[id])return false;
+ if(e.needExp&&(S.expansion||0)<e.needExp)return false;
+ const price=priceOf(e.cost);if(S.coins<price)return false;
+ S.coins-=price;S.staff[id]=1;saveGame();return true;
+}
 const MISSIONS=[
- {id:'serve10',name:'Layani 10 pelanggan',goal:10,stat:'served',reward:300},
- {id:'serve50',name:'Layani 50 pelanggan',goal:50,stat:'served',reward:900},
- {id:'serve150',name:'Layani 150 pelanggan',goal:150,stat:'served',reward:2400},
- {id:'combo5',name:'Capai combo x5',goal:5,stat:'bestCombo',reward:350},
- {id:'combo10',name:'Capai combo x10',goal:10,stat:'bestCombo',reward:1000},
- {id:'earn20000',name:'Kumpulkan 20.000 koin total',goal:20000,stat:'earned',reward:1200},
+ {id:'serve10',goal:10,stat:'served',reward:300},
+ {id:'serve50',goal:50,stat:'served',reward:900},
+ {id:'serve150',goal:150,stat:'served',reward:2400},
+ {id:'combo5',goal:5,stat:'bestCombo',reward:350},
+ {id:'combo10',goal:10,stat:'bestCombo',reward:1000},
+ {id:'earn20000',goal:20000,stat:'earned',reward:1200},
 ];
+
+/* ---------------- 1b. BAHASA (ID/EN) ---------------- */
+const STR={
+ play:{id:'MAIN',en:'PLAY'},lobby_btn:{id:'Lobi',en:'Lobby'},you:{id:'KAMU',en:'YOU'},
+ hud_day:{id:'Hari',en:'Day'},promo:{id:'PROMO',en:'PROMO'},target_word:{id:'target',en:'target'},
+ served_lbl:{id:'Terlayani',en:'Served'},hearts_lbl:{id:'Hati',en:'Hearts'},receipt:{id:'STRUK',en:'RECEIPT'},
+ total:{id:'Total',en:'Total'},all_scanned:{id:'Semua barang ter-scan ✔',en:'All items scanned ✔'},
+ waiting:{id:'Menunggu pelanggan… 🚶',en:'Waiting for customers… 🚶'},last_done:{id:'Pelanggan terakhir selesai…',en:'Last customer done…'},
+ scanner_wait:{id:'scanner…',en:'scanner…'},bag:{id:'KANTONG',en:'BAG'},combo:{id:'COMBO',en:'COMBO'},
+ hello:{id:'Halo',en:'Hello'},total_stars:{id:'Total bintang',en:'Total stars'},
+ day_info:{id:'{area} • {cust} pelanggan • target {target} koin',en:'{area} • {cust} customers • target {target} coins'},
+ promo_line:{id:'🎉 HARI PROMO: ramai, tip besar!',en:'🎉 PROMO DAY: busy, big tips!'},
+ choose_day:{id:'Pilih hari: {sel} / {max}',en:'Pick a day: {sel} / {max}'},
+ shop_btn:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},profile_btn:{id:'👤 Profil',en:'👤 Profile'},
+ missions_btn:{id:'🎯 Misi',en:'🎯 Missions'},howto_btn:{id:'📖 Cara Main',en:'📖 How to Play'},
+ bonus_daily:{id:'🎁 Bonus Harian: +250 koin!',en:'🎁 Daily Bonus: +250 coins!'},
+ bonus_taken_lbl:{id:'🎁 Bonus harian sudah diambil hari ini',en:'🎁 Daily bonus already claimed today'},
+ savecode_btn:{id:'💾 Kode Save',en:'💾 Save Code'},sound_on:{id:'🔊 Suara: Nyala',en:'🔊 Sound: On'},sound_off:{id:'🔇 Suara: Mati',en:'🔇 Sound: Off'},
+ kid_btn_on:{id:'🧒 Mode Anak: NYALA 🎉',en:'🧒 Kids Mode: ON 🎉'},kid_btn_off:{id:'🧒 Mode Anak: Mati',en:'🧒 Kids Mode: Off'},
+ footer:{id:'v1.3 • santai tapi seru 😄',en:'v1.3 • relaxed but fun 😄'},
+ area_0:{id:'Warung Kecil',en:'Small Stall'},area_1:{id:'Minimarket',en:'Minimarket'},area_2:{id:'Supermarket Mini',en:'Mini Supermarket'},
+ door_in:{id:'MASUK',en:'ENTER'},freezer:{id:'FREEZER',en:'FREEZER'},
+ shop_title:{id:'🛒 Toko & Upgrade',en:'🛒 Shop & Upgrades'},
+ tab_upg:{id:'⚙️ Upgrade',en:'⚙️ Upgrades'},tab_skin:{id:'🎨 Skin',en:'🎨 Skins'},tab_gacha:{id:'🎰 Gacha',en:'🎰 Gacha'},tab_expand:{id:'🏠 Perluas',en:'🏠 Expand'},
+ buy:{id:'Beli',en:'Buy'},wear:{id:'Pakai',en:'Equip'},worn:{id:'Dipakai ✔',en:'Equipped ✔'},maxed:{id:'MAKS ✔',en:'MAX ✔'},
+ upg_note:{id:'Upgrade berlaku permanen di semua hari.',en:'Upgrades are permanent for all days.'},
+ skin_section:{id:'Seragam Kasir',en:'Cashier Outfits'},theme_section:{id:'Tema Toko',en:'Store Themes'},
+ upg_scanner_n:{id:'Scanner Cepat',en:'Fast Scanner'},upg_scanner_d:{id:'Cooldown scan makin singkat',en:'Shorter scan cooldown'},
+ upg_comfy_n:{id:'Antrian Nyaman',en:'Comfy Queue'},upg_comfy_d:{id:'Kesabaran pelanggan turun lebih lambat',en:'Customer patience drains slower'},
+ upg_belt_n:{id:'Slot Belt Ekstra',en:'Extra Belt Slot'},upg_belt_d:{id:'+1 barang tampil di belt per level',en:'+1 item shown on the belt per level'},
+ upg_decor_n:{id:'Dekorasi Toko',en:'Store Decoration'},upg_decor_d:{id:'Tip pelanggan makin besar',en:'Bigger customer tips'},
+ skin_polos:{id:'Polos',en:'Plain'},skin_celemek:{id:'Celemek + Topi',en:'Apron + Cap'},skin_batik:{id:'Batik Nusantara',en:'Batik Nusantara'},
+ skin_hoodie:{id:'Hoodie Santai',en:'Chill Hoodie'},skin_retro:{id:'Seragam Retro',en:'Retro Uniform'},skin_rompi:{id:'Rompi Resmi',en:'Formal Vest'},
+ theme_modern:{id:'Modern',en:'Modern'},theme_tradisional:{id:'Tradisional',en:'Traditional'},theme_segar:{id:'Segar Buah & Sayur',en:'Fresh Fruit & Veg'},theme_retro:{id:'Retro',en:'Retro'},
+ gacha_title:{id:'🎰 Gacha Skin',en:'🎰 Skin Gacha'},gacha_cost:{id:'100 koin per putaran.',en:'100 coins per spin.'},
+ gacha_desc:{id:'Hadiah: skin seragam / tema toko acak|yang belum kamu punya. Kalau semua sudah|punya, dapat kembali 50 koin.',en:'Prize: a random cashier outfit / store|theme you do not own yet. If you own|them all, you get 50 coins back.'},
+ spin:{id:'PUTAR — 100 🪙',en:'SPIN — 100 🪙'},skins_owned:{id:'Skin dimiliki: {a} / {b}',en:'Skins owned: {a} / {b}'},
+ gacha_win:{id:'Dapat skin: {name}! 🎉',en:'You got: {name}! 🎉'},gacha_full:{id:'Semua skin sudah punya! Kembali 50 🪙',en:'You own every skin! 50 🪙 back'},
+ exp_title:{id:'🏠 Perluas Toko',en:'🏠 Expand Store'},exp_buy:{id:'Perluas',en:'Expand'},exp_done:{id:'✔ Sudah diperluas',en:'✔ Expanded'},
+ exp_next:{id:'Ekspansi {n}',en:'Expansion {n}'},
+ exp_1_d:{id:'Buka Area SUPERMARKET (hari 37-48) • +1 lorong rak & pojok buah • +1 pelanggan bersamaan • +2 pelanggan/hari',en:'Unlocks SUPERMARKET area (days 37-48) • +1 shelf aisle & produce corner • +1 customer at once • +2 customers/day'},
+ exp_2_d:{id:'Buka Area HYPERMARKET MINI (hari 49-60) • +dinding kulkas minuman • +1 pelanggan bersamaan • kesabaran +awet • tip +5%',en:'Unlocks MINI HYPERMARKET area (days 49-60) • +drink fridge wall • +1 customer at once • patience lasts longer • tips +5%'},
+ exp_3_d:{id:'+jalur kasir 2 (antrian 2 lajur) • +2 pelanggan/hari • tip +12%',en:'+checkout lane 2 (two-lane queue) • +2 customers/day • tips +12%'},
+ area_locked:{id:'🔒 {area} terkunci — beli Perluas Toko di Shop dulu ya!',en:'🔒 {area} is locked — buy a Store Expansion in the Shop first!'},
+ buy_in_shop:{id:'🔒 Beli di Shop',en:'🔒 Buy in Shop'},
+ exp_toast:{id:'Toko diperluas! Ekspansi {n} ✔',en:'Store expanded! Expansion {n} ✔'},
+ exp_note:{id:'Ekspansi permanen & terlihat langsung di toko.',en:'Expansions are permanent & visible in the store.'},
+ soon:{id:'SEGERA',en:'SOON'},lane2:{id:'KASIR 2',en:'LANE 2'},
+ prof_title:{id:'👤 Profil Kasir',en:'👤 Cashier Profile'},name_lbl:{id:'Nama',en:'Name'},rename:{id:'✏️ Ganti Nama',en:'✏️ Rename'},
+ st_day:{id:'Hari tertinggi',en:'Highest day'},st_stars:{id:'Total bintang',en:'Total stars'},st_coins:{id:'Koin sekarang',en:'Coins now'},
+ st_earned:{id:'Total koin diraih',en:'Total coins earned'},st_served:{id:'Pelanggan terlayani',en:'Customers served'},st_happy:{id:'Pelanggan senang',en:'Happy customers'},st_combo:{id:'Combo terbaik',en:'Best combo'},
+ lb_title:{id:'🏆 Papan Peringkat Lokal',en:'🏆 Local Leaderboard'},lb_empty:{id:'Belum ada catatan. Selesaikan 1 hari dulu!',en:'No records yet. Finish a day first!'},
+ export_btn:{id:'📤 Ekspor Save',en:'📤 Export Save'},import_btn:{id:'📥 Impor Save',en:'📥 Import Save'},
+ people_unit:{id:'orang',en:'people'},
+ av_change:{id:'📷 Ganti Foto',en:'📷 Change Photo'},av_title:{id:'📷 Pilih Avatar',en:'📷 Choose Avatar'},
+ av_upload:{id:'🖼️ Upload Foto',en:'🖼️ Upload Photo'},av_back:{id:'⬅ Kembali',en:'⬅ Back'},
+ av_locked:{id:'Butuh skin: {skin}',en:'Needs outfit: {skin}'},av_photo_note:{id:'Foto tersimpan di HP ini saja (tidak ikut kode save).',en:'Photo is stored on this device only (not in save codes).'},
+ av_toast_photo:{id:'Foto profil terpasang! 📷',en:'Profile photo set! 📷'},av_toast_set:{id:'Avatar diganti! ✔',en:'Avatar changed! ✔'},
+ missions_title:{id:'🎯 Misi',en:'🎯 Missions'},reward:{id:'Hadiah',en:'Reward'},claim:{id:'Klaim',en:'Claim'},claimed:{id:'✔ Diambil',en:'✔ Claimed'},
+ missions_note:{id:'Misi selesai = koin gratis. Lumayan buat upgrade! 😄',en:'Finished missions = free coins. Nice for upgrades! 😄'},
+ mission_claim_toast:{id:'Misi selesai! +{n} 🪙',en:'Mission done! +{n} 🪙'},
+ mis_serve10:{id:'Layani 10 pelanggan',en:'Serve 10 customers'},mis_serve50:{id:'Layani 50 pelanggan',en:'Serve 50 customers'},mis_serve150:{id:'Layani 150 pelanggan',en:'Serve 150 customers'},
+ mis_combo5:{id:'Capai combo x5',en:'Reach combo x5'},mis_combo10:{id:'Capai combo x10',en:'Reach combo x10'},mis_earn20000:{id:'Kumpulkan 20.000 koin total',en:'Earn 20,000 coins in total'},
+ de_title:{id:'🧾 HARI {d} SELESAI',en:'🧾 DAY {d} DONE'},de_great:{id:'LUAR BIASA! 🌟',en:'AMAZING! 🌟'},de_good:{id:'KERJA BAGUS! 👍',en:'GREAT JOB! 👍'},
+ de_done:{id:'HARI SELESAI ✔',en:'DAY DONE ✔'},de_fail:{id:'YAH, HATI HABIS 💦',en:'OH NO, OUT OF HEARTS 💦'},
+ de_coins:{id:'Koin hari ini',en:'Coins today'},de_target:{id:'Target hari',en:'Day target'},de_short:{id:'kurang {n}',en:'short {n}'},
+ de_happy:{id:'Pelanggan senang',en:'Happy customers'},de_left:{id:'Pelanggan kabur',en:'Customers who left'},de_combo:{id:'Combo terbaik',en:'Best combo'},
+ de_next:{id:'▶ LANJUT HARI {d}',en:'▶ NEXT DAY {d}'},de_retry:{id:'🔁 COBA LAGI',en:'🔁 TRY AGAIN'},de_retry2:{id:'🔁 Ulangi',en:'🔁 Replay'},
+ de_tamat:{id:'🎉 TAMAT! Kamu kasir legendaris Nusantara!',en:'🎉 COMPLETE! You are a legendary cashier!'},
+ howto_title:{id:'📖 Cara Main',en:'📖 How to Play'},
+ howto:{id:'1. Pelanggan datang & antri di kasir. 🚶|2. Barang mereka muncul di belt conveyor.|3. TAP tiap barang untuk scan. Bunyi: bip! 📷|4. Scan cepat beruntun = COMBO, tip makin besar! 🔥|5. Jaga kesabaran pelanggan (balon di kepala).|   Kalau habis, dia bosan, marah, lalu kabur & kamu|   kehilangan ❤️|6. Barang tanpa barcode? Tap 3x buat cek harga. ❓|7. Dibayar uang besar? Pilih kembalian yg benar. 💵|8. Kumpulkan koin, beli upgrade & perluas toko di Toko:|   scanner cepat, antrian nyaman, slot belt, dekorasi.|9. Selesaikan target koin tiap hari buat bintang ⭐|10. Tiap 5 hari ada HARI PROMO: ramai & tip besar!|🧒 MODE ANAK (tombol di lobi): tanpa pelanggan|   marah, sambil belajar hitung & tambah. 😊|Santaaai tapi seru. Selamat jadi kasir! 😄',
+        en:'1. Customers arrive & queue at your register. 🚶|2. Their items appear on the conveyor belt.|3. TAP each item to scan it. Beep! 📷|4. Fast scanning streaks = COMBO, bigger tips! 🔥|5. Watch customer patience (balloon above heads).|   When it runs out, they get bored, angry, then|   leave & you lose a ❤️|6. No barcode? Tap 3x for a price check. ❓|7. Paid with a big bill? Pick the right change. 💵|8. Earn coins, buy upgrades & expand in the Shop:|   fast scanner, comfy queue, belt slots, decor.|9. Hit the daily coin target to earn stars ⭐|10. Every 5 days is PROMO DAY: busy & big tips!|🧒 KIDS MODE (button in the lobby): no angry|   customers, learn counting & adding. 😊|Relaxed but fun. Happy cashiering! 😄'},
+ toast_bonus:{id:'Bonus harian +{n} koin! 🎁',en:'Daily bonus +{n} coins! 🎁'},toast_bonus_taken:{id:'Bonus hari ini sudah diambil 😄',en:'Today\u2019s bonus is already claimed 😄'},
+ toast_kid_on:{id:'Mode Anak NYALA 🧒 belajar sambil main!',en:'Kids Mode ON 🧒 learn while playing!'},toast_kid_off:{id:'Mode Anak mati',en:'Kids Mode off'},
+ toast_change_wrong:{id:'Kembalian salah, coba lagi ya 🙏',en:'Wrong change, try again 🙏'},
+ toast_try_again:{id:'Coba lagi ya 😊',en:'Try again 😊'},toast_over:{id:'Kelebihan 😊 ayo mulai lagi!',en:'Too much 😊 let\u2019s start over!'},
+ toast_encourage:{id:'Ayo semangat 😊',en:'You can do it 😊'},
+ toast_import_ok:{id:'Save berhasil diimpor! ✔',en:'Save imported! ✔'},toast_import_bad:{id:'Kode tidak valid ❌',en:'Invalid code ❌'},
+ toast_upg:{id:'{name} naik ke Lv {lv}! ✔',en:'{name} upgraded to Lv {lv}! ✔'},
+ prompt_save:{id:'Salin kode save kamu (simpan baik-baik):',en:'Copy your save code (keep it safe):'},
+ prompt_import:{id:'Tempel kode save (KASIR1-...):',en:'Paste a save code (KASIR1-...):'},
+ prompt_name:{id:'Nama kasir kamu:',en:'Your cashier name:'},
+ praises:{id:'Hebat! 🎉|Pintar! ⭐|Keren! 😄|Luar Biasa! 🌟|Mantap! 👍',en:'Great! 🎉|Smart! ⭐|Cool! 😄|Amazing! 🌟|Awesome! 👍'},
+ floater_left:{id:'😡 Kabur!',en:'😡 Left!'},floater_pricecheck:{id:'Cek harga…',en:'Price check…'},
+ bonus_count:{id:'Bonus hitung +{n} 🪙',en:'Counting bonus +{n} 🪙'},bonus_add:{id:'Bonus tambah +{n} 🪙',en:'Adding bonus +{n} 🪙'},
+ kid_temp_total:{id:'Total sementara: {v}',en:'Running total: {v}'},
+ quiz_count_q:{id:'🧺 Ada berapa barang?',en:'🧺 How many items?'},quiz_count_sub:{id:'Hitung barang {name} di belt ya!',en:'Count {name}\u2019s items on the belt!'},
+ quiz_add_title:{id:'🧮 Belajar Tambah!',en:'🧮 Let\u2019s Add!'},quiz_gentle:{id:'Tidak apa-apa kalau salah, coba lagi ya 😊',en:'It\u2019s okay to miss, try again 😊'},
+ change_big_title:{id:'💵 Bayar pakai uang besar!',en:'💵 Paid with a big bill!'},change_paid:{id:'Total {total} — dibayar {bill}',en:'Total {total} — paid {bill}'},
+ change_q:{id:'Kembaliannya berapa?',en:'How much change?'},change_note:{id:'salah pilih cuma mengurangi kesabaran kok 🙂',en:'a wrong pick only lowers patience 🙂'},
+ change_easy_title:{id:'💵 Kembalian Mudah!',en:'💵 Easy Change!'},change_paid_kid:{id:'{name} bayar {bill} • total {total}',en:'{name} pays {bill} • total {total}'},
+ change_target:{id:'Kembalian: {v}',en:'Change: {v}'},change_collected:{id:'Sudah terkumpul: {v}',en:'Collected so far: {v}'},redo:{id:'↩️ Ulangi',en:'↩️ Redo'},
+ price_board:{id:'SEGAR!',en:'FRESH!'},
+ music_on:{id:'🎵 Musik: Nyala',en:'🎵 Music: On'},music_off:{id:'🎵 Musik: Mati',en:'🎵 Music: Off'},
+ area_3:{id:'Supermarket',en:'Supermarket'},area_4:{id:'Hypermarket Mini',en:'Mini Hypermarket'},
+ vip_next:{id:'Menuju VIP {n}: {a}/{b} poin',en:'To VIP {n}: {a}/{b} pts'},vip_max:{id:'VIP MAKS 👑',en:'VIP MAX 👑'},
+ gelar:{id:'Gelar',en:'Title'},gelar_none:{id:'(belum ada gelar)',en:'(no title yet)'},
+ title_kilat:{id:'Kasir Kilat',en:'Lightning Cashier'},title_kilat_r:{id:'Combo x10 dalam sehari',en:'Combo x10 in a day'},
+ title_kembalian:{id:'Raja Kembalian',en:'Change King'},title_kembalian_r:{id:'50x kembalian benar',en:'50 correct change events'},
+ title_senyum:{id:'Senyum Manis',en:'Sweet Smile'},title_senyum_r:{id:'300 pelanggan senang',en:'300 happy customers'},
+ title_hitung:{id:'Tukang Hitung',en:'Counting Pro'},title_hitung_r:{id:'30 kuis hitung benar / cek harga',en:'30 quizzes / price checks done'},
+ title_bos:{id:'Bos Toko',en:'Store Boss'},title_bos_r:{id:'Punya Ekspansi 3',en:'Own Expansion 3'},
+ title_veteran:{id:'Veteran 60 Hari',en:'60-Day Veteran'},title_veteran_r:{id:'Capai hari 60',en:'Reach day 60'},
+ title_kolektor:{id:'Kolektor Skin',en:'Skin Collector'},title_kolektor_r:{id:'Punya 6 skin/tema',en:'Own 6 outfits/themes'},
+ title_sejuta:{id:'Sejuta Koin',en:'Coin Tycoon'},title_sejuta_r:{id:'Total 500.000 koin diraih',en:'Earn 500,000 coins lifetime'},
+ frames_lbl:{id:'Bingkai Foto',en:'Photo Frames'},
+ frame_struk:{id:'Struk Belanja',en:'Receipt'},frame_keranjang:{id:'Keranjang Belanja',en:'Shopping Basket'},frame_daun:{id:'Daun Segar',en:'Fresh Leaves'},
+ frame_neon:{id:'Neon 24 Jam',en:'Neon 24H'},frame_koin:{id:'Koin Emas',en:'Gold Coins'},frame_permen:{id:'Permen Pelangi',en:'Rainbow Candy'},frame_bintang:{id:'Bintang Kasir',en:'Cashier Star'},
+ frame_locked:{id:'Butuh VIP {n}',en:'Needs VIP {n}'},
+ tab_staff:{id:'👥 Pegawai',en:'👥 Staff'},emp_hired:{id:'Bekerja ✔',en:'Hired ✔'},emp_hire:{id:'Rekrut',en:'Hire'},
+ emp_kasir2_n:{id:'Kasir Kedua',en:'Second Cashier'},emp_kasir2_d:{id:'Otomatis melayani antrian jalur 2 (tip 50%).',en:'Auto-serves the lane-2 queue (tips 50%).'},
+ emp_restock_n:{id:'Staff Restock',en:'Restock Staff'},emp_restock_d:{id:'Mengisi ulang stok rak otomatis.',en:'Refills shelf stock automatically.'},
+ emp_cleaning_n:{id:'Cleaning Service',en:'Cleaning Service'},emp_cleaning_d:{id:'Membersihkan tumpahan otomatis.',en:'Cleans spills automatically.'},
+ emp_manager_n:{id:'Manager',en:'Manager'},emp_manager_d:{id:'Tip +8%, kesabaran +awet, motivasi harian 📣',en:'Tips +8%, patience lasts longer, daily motivation 📣'},
+ emp_need_exp:{id:'Perlu Perluas Toko 3 dulu',en:'Needs Store Expansion 3 first'},
+ emp_toast:{id:'Pegawai direkrut: {name}! ✔',en:'Staff hired: {name}! ✔'},
+ shelf_empty:{id:'RAK KOSONG!',en:'SHELF EMPTY!'},shelf_tap:{id:'Tap rak 3x buat isi ulang ({n}/3)',en:'Tap shelf 3x to refill ({n}/3)'},
+ spill_clean:{id:'Bersih! ✨',en:'Clean! ✨'},motivasi:{id:'📣 Motivasi Manager! +kesabaran',en:'📣 Manager motivation! +patience'},
+ stock_lbl:{id:'Stok rak',en:'Shelf stock'},
+};
+let S_REF=null; // di-set setelah S dibuat (t() dipakai juga sebelum save load selesai)
+function t(k,vars){const e=STR[k];let s=e?((S_REF&&S_REF.lang==='EN')?e.en:e.id):k;if(vars)for(const key in vars)s=s.replace('{'+key+'}',vars[key]);return s;}
+function itemName(it){return (S_REF&&S_REF.lang==='EN'&&it.ne)?it.ne:it.n;}
 
 /* ---------------- 2. SAVE (localStorage + kode save) ---------------- */
 const SAVE_KEY='KASIR_NUSANTARA_SAVE_V1';
 function defSave(){return{
- name:'Kasir Hebat',coins:120,day:1,stars:{},sound:true,kidMode:false,
- upg:{scanner:0,comfy:0,belt:0,decor:0},
- cashierSkins:['default'],cashierSkin:'default',
- storeSkins:['klasik'],storeSkin:'klasik',
- stats:{served:0,earned:0,bestCombo:0,happy:0},
+ name:'Kasir Hebat',coins:120,day:1,stars:{},sound:true,music:true,kidMode:false,lang:'ID',expansion:0,avatar:'kasir',title:'',frame:'struk',
+ upg:{scanner:0,comfy:0,belt:0,decor:0},staff:{},
+ cashierSkins:['polos'],cashierSkin:'polos',
+ storeSkins:['modern'],storeSkin:'modern',
+ stats:{served:0,earned:0,bestCombo:0,happy:0,changeOk:0,quizzesOk:0,priceChecks:0},
  missionsClaimed:{},lastBonus:'',totalStars:0,
 };}
+/* Migrasi id skin/tema v1.2 -> v1.3 (save lama tetap kebaca) */
+const SKIN_MIGRATE={default:'polos',biru:'celemek',hijau:'hoodie',batik:'batik',emas:'rompi'};
+const THEME_MIGRATE={klasik:'modern',laut:'segar',sakura:'retro',malam:'tradisional'};
+function migrateSave(p){
+ if(!p)return p;
+ if(Array.isArray(p.cashierSkins))p.cashierSkins=p.cashierSkins.map(id=>SKIN_MIGRATE[id]||id);
+ if(p.cashierSkin&&SKIN_MIGRATE[p.cashierSkin])p.cashierSkin=SKIN_MIGRATE[p.cashierSkin];
+ if(Array.isArray(p.storeSkins))p.storeSkins=p.storeSkins.map(id=>THEME_MIGRATE[id]||id);
+ if(p.storeSkin&&THEME_MIGRATE[p.storeSkin])p.storeSkin=THEME_MIGRATE[p.storeSkin];
+ if(p.frame&&!FRAMES.some(f=>f.id===p.frame))p.frame='struk'; // frame lama (game lain) -> default struk
+ // Grandfather: save v1.2 (belum ada field expansion) yg sudah lewat hari pertama Supermarket/Hypermarket
+ // tidak boleh terkunci dari progresnya sendiri -> ekspansi area-nya digratiskan.
+ if(!('expansion' in p)){const gd=(p.day>=49)?2:(p.day>=37)?1:0;if(gd)p.expansion=gd;}
+ return p;
+}
 let S=defSave();
+S_REF=S;
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
-function loadGame(){try{const d=localStorage.getItem(SAVE_KEY);if(d){const p=JSON.parse(d);S=Object.assign(defSave(),p);S.upg=Object.assign(defSave().upg,p.upg||{});S.stats=Object.assign(defSave().stats,p.stats||{});}}catch(e){}}
+function loadGame(){try{const d=localStorage.getItem(SAVE_KEY);if(d){const p=migrateSave(JSON.parse(d));S=Object.assign(defSave(),p);S.upg=Object.assign(defSave().upg,p.upg||{});S.stats=Object.assign(defSave().stats,p.stats||{});S_REF=S;}}catch(e){}}
 loadGame();
+/* Foto profil upload: HANYA di localStorage device ini (kunci terpisah), TIDAK ikut kode save */
+let PHOTO=null,photoImg=null;
+function loadPhoto(){try{PHOTO=localStorage.getItem('KASIR_FOTO')||null;if(PHOTO){photoImg=new Image();photoImg.src=PHOTO;}}catch(e){}}
+loadPhoto();
 function exportCode(){return 'KASIR1-'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));}
 function importCode(code){
  try{code=code.trim();if(!code.startsWith('KASIR1-'))return false;
-  const p=JSON.parse(decodeURIComponent(escape(atob(code.slice(7)))));
+  const p=migrateSave(JSON.parse(decodeURIComponent(escape(atob(code.slice(7))))));
   if(typeof p!=='object'||p===null||!('coins' in p))return false;
-  S=Object.assign(defSave(),p);saveGame();return true;
+  S=Object.assign(defSave(),p);S.upg=Object.assign(defSave().upg,p.upg||{});S.stats=Object.assign(defSave().stats,p.stats||{});S_REF=S;saveGame();return true;
  }catch(e){return false;}
 }
 
 /* ---------------- 3. AUDIO (WebAudio, tanpa file) ---------------- */
 let AC=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
-function tone(f,t0,d,type,vol){
- if(!S.sound)return;const a=ac();if(!a)return;
+function tone(f,t0,d,type,vol,force){
+ if(!S.sound&&!force)return;const a=ac();if(!a)return;
  const o=a.createOscillator(),g=a.createGain();
  o.type=type||'square';o.frequency.value=f;
  g.gain.setValueAtTime(vol||0.08,a.currentTime+t0);
@@ -135,6 +338,25 @@ const sndCoin=()=>{tone(990,0,0.08,'square',0.06);tone(1320,0.07,0.12,'square',0
 const sndKaching=()=>{tone(784,0,0.09,'triangle',0.1);tone(988,0.08,0.09,'triangle',0.1);tone(1319,0.16,0.16,'triangle',0.1);};
 const sndHappy=()=>{tone(660,0,0.08,'sine',0.08);tone(880,0.08,0.12,'sine',0.08);};
 const sndAngry=()=>{tone(300,0,0.12,'sawtooth',0.06);tone(220,0.1,0.18,'sawtooth',0.06);};
+const sndDoor=()=>{tone(1319,0,0.09,'sine',0.045);tone(1760,0.08,0.14,'sine',0.045);}; // bel pintu pelanggan masuk
+const sndJingle=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*0.09,0.16,'triangle',0.07));}; // jingle hari selesai
+/* --- Musik latar prosedural (WebAudio): loop pop supermarket ceria, volume pelan --- */
+const MUS={step:0,next:0};
+const MUS_CHORDS=[[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]];
+const MUS_MEL=[523,587,659,784,659,587,523,440,440,523,587,659,587,523,440,392];
+function musicTick(){
+ if(!S.music||!AC||AC.state!=='running')return;
+ if(screen!=='lobby'&&screen!=='play'&&screen!=='dayend')return;
+ const now=AC.currentTime;
+ if(!MUS.next)MUS.next=now+0.1;
+ while(MUS.next<now+0.35){
+   const st=MUS.step,bar=Math.floor(st/8)%4,ch=MUS_CHORDS[bar],t0=MUS.next-now;
+   if(st%8===0)ch.forEach(f=>tone(f,t0,1.5,'triangle',0.016,1));
+   if(st%2===0)tone(ch[0]/2,t0,0.4,'sine',0.028,1); // bass
+   const m=MUS_MEL[st%16];if(m)tone(m,t0,0.22,'sine',0.02,1); // melodi
+   MUS.step++;MUS.next+=0.21;
+ }
+}
 
 /* ---------------- 4. STATE & LOGIKA GAME ---------------- */
 let screen='lobby'; // lobby | play | shop | profile | missions | dayend | howto
@@ -143,19 +365,35 @@ let toast=null; // {text,t}
 function showToast(t){toast={text:t,t:2.6};}
 
 function dayConfig(d){
- const area=Math.min(2,Math.floor((d-1)/10));
+ const area=Math.min(4,Math.floor((d-1)/12)); // 5 area x 12 hari = 60 hari
  const promo=(d%5===0);
- let customers=5+Math.floor(((d-1)%10)*0.8)+area*2; if(promo)customers+=3;
- customers=Math.min(customers,16);
+ let customers=5+Math.floor(((d-1)%12)*0.7)+area*2; if(promo)customers+=3;
+ customers+=EXP_BONUS[S.expansion||0].cust; // Perluas Toko: +pelanggan per hari
+ customers=Math.min(customers,20);
  const target=Math.round(customers*560*(1+area*0.08)*(promo?1.35:1));
  const drain=(0.55+d*0.035)*(promo?1.35:1); // % kesabaran per detik (pelanggan aktif)
  return{area,promo,customers,target,drain};
 }
+/* Efek Perluas Toko per level ekspansi (0..3) — coexist dgn area: fixture ditambah di area mana pun */
+const EXP_BONUS=[{cap:0,cust:0,tip:0},{cap:1,cust:2,tip:0},{cap:2,cust:3,tip:0.05},{cap:2,cust:5,tip:0.12}];
+function expBonus(){return EXP_BONUS[S.expansion||0]||EXP_BONUS[0];}
+function buyExpansion(){
+ const lv=S.expansion||0;if(lv>=EXPANSIONS.length)return false;
+ const price=EXPANSIONS[lv].price;if(S.coins<price)return false;
+ S.coins-=price;S.expansion=lv+1;saveGame();return true;
+}
 function upgLvl(id){return S.upg[id]||0;}
 function scanCooldown(){return Math.max(90,340-upgLvl('scanner')*55);} // ms
-function patienceFactor(){return 1-upgLvl('comfy')*0.09;} // pengali drain
+function patienceFactor(){return (1-upgLvl('comfy')*0.09)*((S.expansion||0)>=2?0.92:1)*(S.staff&&S.staff.manager?0.94:1);} // pengali drain
 function beltSlots(){return 3+upgLvl('belt');}
-function tipFactor(){return (1+upgLvl('decor')*0.12);}
+function tipFactor(){return (1+upgLvl('decor')*0.12)+expBonus().tip+vipTip()+(S.staff&&S.staff.manager?0.08:0);}
+/* Tahap mood pelanggan dari kesabaran: 0 SABAR, 1 BOSEN, 2 GAK SABAR, 3 MARAH.
+   Mode Anak: maksimal BOSEN (dari lama menunggu), tidak pernah marah. */
+function moodStage(c){
+ if(kidOn())return (c.waitT||0)>18?1:0;
+ const p=c.patience;
+ return p>60?0:p>35?1:p>15?2:3;
+}
 function kidOn(){return !!(G&&G.kid);} // Mode Anak aktif di sesi hari ini?
 /* Opsi jawaban kuis angka: jawaban benar + 2 pengecoh dekat, teracak */
 function makeNumOpts(correct,step){
@@ -171,44 +409,51 @@ function newCustomer(cfg){
  const pool=kid?ITEMS.filter(i=>i.p<=150&&i.p%10===0):ITEMS; // Mode Anak: harga bulat ribuan & tetap kecil
  const nItems=kid?irnd(2,6):irnd(3,5)+Math.min(3,Math.floor(cfg.customers/6))+irnd(0,2);
  const items=[];
- for(let i=0;i<nItems;i++){const b=pick(pool);items.push({n:b.n,p:b.p,c:b.c,t:b.t,scanned:false,priceCheck:false,pcTaps:0,x:0,y:0,anim:0,s:1});}
+ for(let i=0;i<nItems;i++){const b=pick(pool);items.push({n:b.n,ne:b.ne,p:b.p,c:b.c,t:b.t,sh:b.sh,scanned:false,priceCheck:false,pcTaps:0,x:0,y:0,anim:0,s:1});}
  // 18% peluang ada barang tanpa barcode (cek harga) — tidak di Mode Anak
  if(!kid&&Math.random()<0.18){const it=pick(items);it.priceCheck=true;}
  const pts=[];const nPts=irnd(1,3);
  for(let i=0;i<nPts;i++)pts.push({x:rnd(46,300),y:pick([242,294])});
  return{
   name:pick(NAMES),skin:pick(SKIN_TONES),shirt:pick(SHIRTS),
-  items,patience:100,state:'browse',x:34,y:186,scale:0.66,
+  items,patience:100,state:'browse',x:34,y:186,scale:0.66,seed:Math.random()*10,waitT:0,
   browsePts:pts,browseIdx:0,browseT:rnd(0.8,1.9),tx:pts[0].x,ty:pts[0].y,
   total:items.reduce((s,i)=>s+i.p,0),paid:false,changeEvent:false,bill:0,mood:1,
  };
 }
+/* Area Supermarket (idx 3) & Hypermarket (idx 4) TERKUNCI sampai ekspansi toko dibeli */
+function areaUnlocked(areaIdx){return areaIdx<=2||(areaIdx===3&&(S.expansion||0)>=1)||(areaIdx===4&&(S.expansion||0)>=2);}
 function startDay(d){
  const cfg=dayConfig(d);
+ if(!areaUnlocked(cfg.area)){showToast(t('area_locked',{area:t('area_'+cfg.area)}));screen='shop';shopTab='expand';return false;}
  G={day:d,cfg,coins:0,served:0,happy:0,angry:0,hearts:3,
     queue:[],spawnT:0,spawned:0,combo:0,comboT:0,bestCombo:0,
     scanCd:0,receipt:[],particles:[],floaters:[],payAnim:0,
     changeOpts:null,msg:'',msgT:0,over:false,stars:0,beltShake:0,
     kid:!!S.kidMode,quiz:null,changeGuide:null,countQuizDone:false,
+    shelfStock:100,shelfTaps:0,spill:null,spillT:rnd(20,35),autoT:0,cs:{x:380,y:210,cleanT:0},mgrT:rnd(25,40),mgrDone:false,
     stocker:{x:60,y:242,tx:300,ty:242,skin:pick(SKIN_TONES)}};
  if(G.kid)G.cfg.target=Math.round(G.cfg.target*0.55); // Mode Anak: target koin lebih ramah
  screen='play';
+ return true;
 }
 function activeCust(){return G.queue.find(c=>c.state==='register')||null;}
 function spawnLogic(dt){
  if(!G||G.over)return;
  G.spawnT-=dt;
  const inSystem=G.queue.filter(c=>c.state!=='leave').length;
- const cap=kidOn()?3:5; // Mode Anak: arus pelanggan lebih santai
+ const cap=(kidOn()?3:5)+expBonus().cap; // Mode Anak: arus lebih santai; Ekspansi: +kapasitas bersamaan
  if(G.spawned<G.cfg.customers&&G.spawnT<=0&&inSystem<cap){
-   G.queue.push(newCustomer(G.cfg));G.spawned++;G.spawnT=kidOn()?rnd(1.8,2.8):rnd(0.7,1.6);
+   G.queue.push(newCustomer(G.cfg));G.spawned++;G.spawnT=kidOn()?rnd(1.8,2.8):rnd(0.7,1.6);sndDoor();
  }
- // slot: 0 = kasir (depan, besar), 1..2 = antrian di belakang (lebih kecil = lebih jauh)
- const slots=[{x:112,y:388,s:1.08},{x:94,y:336,s:0.88},{x:80,y:296,s:0.72}];
+ // slot: 0 = kasir (depan, besar), sisanya antrian di belakang. Ekspansi 3: antrian 2 lajur (dua-duanya menuju kasir yg sama)
+ const slots=(S.expansion||0)>=3
+   ?[{x:112,y:388,s:1.08},{x:158,y:342,s:0.92},{x:74,y:338,s:0.9},{x:158,y:296,s:0.78},{x:74,y:292,s:0.76}]
+   :[{x:112,y:388,s:1.08},{x:94,y:336,s:0.88},{x:80,y:296,s:0.72},{x:70,y:262,s:0.64},{x:62,y:234,s:0.58}];
  let qi=0;
  for(const c of G.queue){
    if(c.state==='toqueue'||c.state==='queue'||c.state==='register'){
-     const sl=slots[Math.min(qi,2)];
+     const sl=slots[Math.min(qi,slots.length-1)];
      const wasRegister=c.state==='register';
      c.state=qi===0?'register':'queue';
      if(qi===0&&!wasRegister){G.receipt=[];G.changeOpts=null;G.changeGuide=null;
@@ -228,8 +473,8 @@ function updateCustomers(dt){
    if(c.state==='browse'){
      const dx=c.tx-c.x,dy=c.ty-c.y,dist=Math.hypot(dx,dy);
      if(dist<8){ // sampai di rak: berhenti sebentar, lihat-lihat
-       c.browseT-=dt;
-       if(c.browseT<=0){c.browseIdx++;
+       c.browseT-=(G.shelfStock<=0&&!kidOn())?dt*0.55:dt; // rak kosong: browsing lebih lama (mode normal)
+       if(c.browseT<=0){G.shelfStock=Math.max(0,G.shelfStock-rnd(3,7));c.browseIdx++;
          if(c.browseIdx>=c.browsePts.length){c.state='toqueue';}
          else{const p=c.browsePts[c.browseIdx];c.tx=p.x;c.ty=p.y;c.browseT=rnd(0.8,1.9);}
        }
@@ -240,8 +485,10 @@ function updateCustomers(dt){
    }
    if(c.state==='leave'){c.x+=dt*150;c.y+=dt*14;}
    if(c.state==='queue'||c.state==='register'){
+     c.waitT=(c.waitT||0)+dt; // lama menunggu (buat mood BOSEN di Mode Anak)
+     if(kidOn()&&c.waitT>26&&!c.encouraged){c.encouraged=true;showToast(t('toast_encourage'));}
      if(!kidOn()){ // Mode Anak: kesabaran tidak berkurang — tidak ada yg kabur, hati aman
-       const f=(c.state==='register'?1:0.45)*G.cfg.drain*patienceFactor();
+       const f=(c.state==='register'?1:0.45)*G.cfg.drain*patienceFactor()*(G.spill?1.25:1); // tumpahan bikin suasana tidak nyaman
        c.patience-=f*dt;
        if(c.patience<=0){customerAngry(c);}
      }
@@ -251,13 +498,12 @@ function updateCustomers(dt){
 }
 function customerAngry(c){
  c.state='leave';c.mood=-1;G.angry++;G.hearts--;G.combo=0;
- sndAngry();addFloater(c.x,c.y-70,'😡 Kabur!','#e23b3b');
+ sndAngry();addFloater(c.x,c.y-70,t('floater_left'),'#e23b3b');
  if(G.changeOpts&&activeCust()===c)G.changeOpts=null;
  if(G.hearts<=0)endDay(false);
 }
 function addFloater(x,y,text,color){G.floaters.push({x,y,text,color,t:1.4});}
-const PRAISES=['Hebat! 🎉','Pintar! ⭐','Keren! 😄','Luar Biasa! 🌟','Mantap! 👍'];
-function addPraise(x,y){G.floaters.push({x,y,text:pick(PRAISES),color:'#e2543e',t:1.8,big:true});}
+function addPraise(x,y){G.floaters.push({x,y,text:pick(t('praises').split('|')),color:'#e2543e',t:1.8,big:true});}
 function addConfetti(x,y){for(let i=0;i<14;i++)G.particles.push({x:x+rnd(-16,16),y,vx:rnd(-95,95),vy:rnd(-170,-45),t:rnd(0.6,1.15),star:true});}
 function addCoinsFx(x,y,n){for(let i=0;i<Math.min(10,3+n/40);i++)G.particles.push({x:x+rnd(-14,14),y,vx:rnd(-30,30),vy:rnd(-120,-50),t:rnd(0.5,0.9),coin:true});}
 
@@ -271,9 +517,9 @@ function scanItem(it){
  const c=activeCust();if(!c||G.scanCd>0||G.changeOpts||G.quiz||G.changeGuide)return;
  if(it.priceCheck&&it.pcTaps<3){
    it.pcTaps++;sndPop();
-   addFloater(it.x,it.y-34,'Cek harga… '+it.pcTaps+'/3','#2a6ad4');
+   addFloater(it.x,it.y-34,t('floater_pricecheck')+' '+it.pcTaps+'/3','#2a6ad4');
    G.scanCd=kidOn()?0:160;
-   if(it.pcTaps>=3){it.priceCheck=false;}
+   if(it.pcTaps>=3){it.priceCheck=false;S.stats.priceChecks=(S.stats.priceChecks||0)+1;}
    return;
  }
  G.scanCd=kidOn()?0:scanCooldown(); // Mode Anak: scan tanpa cooldown
@@ -282,7 +528,7 @@ function scanItem(it){
  // combo: scan beruntun < 2 detik
  G.combo++;G.comboT=2;G.bestCombo=Math.max(G.bestCombo,G.combo);
  if(G.combo>=(S.stats.bestCombo||0))S.stats.bestCombo=G.combo;
- if(G.combo>=3)addFloater(it.x,it.y-40,'Combo x'+G.combo+'!','#f07d18');
+ if(G.combo>=3)addFloater(it.x,it.y-40,t('combo')+' x'+G.combo+'!','#f07d18');
  if(c.items.every(i=>i.scanned))startPayment(c);
 }
 function startPayment(c){
@@ -320,37 +566,38 @@ function startPayment(c){
 }
 function chooseChange(v){
  const o=G.changeOpts;if(!o)return;
- if(v===o.correct){G.changeOpts=null;finishPayment(o.cust);}
- else{o.wrong++;o.cust.patience=Math.max(5,o.cust.patience-6);sndError();showToast('Kembalian salah, coba lagi ya 🙏');}
+ if(v===o.correct){G.changeOpts=null;S.stats.changeOk=(S.stats.changeOk||0)+1;finishPayment(o.cust);}
+ else{o.wrong++;o.cust.patience=Math.max(5,o.cust.patience-6);sndError();showToast(t('toast_change_wrong'));}
 }
 /* --- Mode Anak: jawab kuis & koin kembalian terpandu (tanpa hukuman) --- */
 function answerQuiz(v){
  const q=G.quiz;if(!q)return;
  if(v===q.correct){
-   G.quiz=null;sndHappy();addPraise(210,296);addConfetti(210,330);
-   if(q.type==='count'){const bonus=30;G.coins+=bonus;S.coins+=bonus;S.stats.earned+=bonus;addFloater(210,344,'Bonus hitung +'+bonus+' 🪙','#2a9d4f');saveGame();}
-   else if(q.type==='add'){const bonus=20;G.coins+=bonus;S.coins+=bonus;S.stats.earned+=bonus;addFloater(210,344,'Bonus tambah +'+bonus+' 🪙','#2a9d4f');saveGame();startPayment(q.cust);}
- }else{q.wrong++;sndPop();showToast('Coba lagi ya 😊');}
+   G.quiz=null;S.stats.quizzesOk=(S.stats.quizzesOk||0)+1;sndHappy();addPraise(210,296);addConfetti(210,330);
+   if(q.type==='count'){const bonus=30;G.coins+=bonus;S.coins+=bonus;S.stats.earned+=bonus;addFloater(210,344,t('bonus_count',{n:bonus}),'#2a9d4f');saveGame();}
+   else if(q.type==='add'){const bonus=20;G.coins+=bonus;S.coins+=bonus;S.stats.earned+=bonus;addFloater(210,344,t('bonus_add',{n:bonus}),'#2a9d4f');saveGame();startPayment(q.cust);}
+ }else{q.wrong++;sndPop();showToast(t('toast_try_again'));}
 }
 function tapCoin(v){
  const g=G.changeGuide;if(!g)return;
  if(v===-1){g.sum=0;sndPop();return;}
  g.sum+=v;sndCoin();
- if(g.sum===g.target){G.changeGuide=null;sndHappy();addPraise(210,296);addConfetti(210,330);finishPayment(g.cust);}
- else if(g.sum>g.target){g.sum=0;sndPop();showToast('Kelebihan 😊 ayo mulai lagi!');}
+ if(g.sum===g.target){G.changeGuide=null;S.stats.changeOk=(S.stats.changeOk||0)+1;sndHappy();addPraise(210,296);addConfetti(210,330);finishPayment(g.cust);}
+ else if(g.sum>g.target){g.sum=0;sndPop();showToast(t('toast_over'));}
 }
-function finishPayment(c){
+function finishPayment(c,auto){
  const frac=clamp(c.patience/100,0,1);
- const comboMult=1+Math.min(0.5,G.combo*0.03);
- const tip=Math.round(c.total*0.22*frac*comboMult*tipFactor()*(G.cfg.promo?1.5:1));
+ const comboMult=auto?1:1+Math.min(0.5,G.combo*0.03);
+ let tip=Math.round(c.total*0.22*frac*comboMult*tipFactor()*(G.cfg.promo?1.5:1));
+ if(auto)tip=Math.round(tip*0.5); // Kasir Kedua: tip setengah (tertulis di kartu toko)
  const gain=c.total+tip;
  G.coins+=gain;S.coins+=gain;S.stats.earned+=gain;
  c.state='leave';c.mood=1;G.served++;G.happy++;S.stats.served++;S.stats.happy++;
  G.payAnim=0.6;sndKaching();setTimeout(sndCoin,120);
  addCoinsFx(300,430, gain);
- addFloater(300,388,'+'+gain+' koin'+(tip>0?' (tip +'+tip+')':''),'#2a9d4f');
+ addFloater(auto?c.x:300,auto?c.y-70:388,'+'+gain+' 🪙'+(tip>0?' (tip +'+tip+')':''),'#2a9d4f');
  if(kidOn()){addPraise(c.x,c.y-84);addConfetti(c.x,c.y-26);}
- G.combo=0;G.receipt=[];
+ if(!auto){G.combo=0;G.receipt=[];}
  saveGame();
  checkDayEnd();
 }
@@ -365,18 +612,56 @@ function endDay(won){
  if(won){st=1;if(G.coins>=G.cfg.target)st=2;if(G.coins>=G.cfg.target*1.18&&G.angry===0)st=3;}
  G.stars=st;
  if(st>(S.stars[G.day]||0)){S.stars[G.day]=st;}
- if(won&&G.day>=S.day){S.day=Math.min(30,G.day+1);}
+ if(won&&G.day>=S.day){S.day=Math.min(60,G.day+1);}
  S.totalStars=Object.values(S.stars).reduce((a,b)=>a+b,0);
- try{const lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');
-  lb.push({name:S.name,stars:S.totalStars,earned:S.stats.earned});
+ try{let lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');
+  // dedupe: satu nama = satu entri dgn rekor TERBAIK (bintang, lalu koin)
+  const mine={name:S.name,stars:S.totalStars,earned:S.stats.earned};
+  const ex=lb.find(e=>e.name===S.name);
+  if(!ex)lb.push(mine);
+  else if(mine.stars>ex.stars||(mine.stars===ex.stars&&mine.earned>ex.earned)){ex.stars=mine.stars;ex.earned=mine.earned;}
+  const seen={};lb=lb.filter(e=>{if(seen[e.name])return false;seen[e.name]=1;return true;});
   lb.sort((a,b)=>b.stars-a.stars||b.earned-a.earned);
   localStorage.setItem('KASIR_LB',JSON.stringify(lb.slice(0,10)));}catch(e){}
  saveGame();
- if(st>0)sndHappy();
+ if(st>0)sndJingle();
  screen='dayend';
+}
+/* --- Pegawai: kasir kedua, restock, cleaning, manager --- */
+function staffLogic(dt){
+ // Restock: stok rak pulih otomatis pelan-pelan
+ if(S.staff.restock)G.shelfStock=Math.min(100,G.shelfStock+dt*7);
+ // Kasir Kedua: scan otomatis pelanggan antrian ke-2 (jalur 2), 1 barang / 2.2 dtk
+ if(S.staff.kasir2&&(S.expansion||0)>=3){
+   G.autoT+=dt;
+   const serving=G.queue.filter(c=>c.state==='queue'||c.state==='register');
+   const target=serving[1];
+   if(target&&G.autoT>=2.2){
+     G.autoT=0;
+     const it=target.items.find(i=>!i.scanned);
+     if(it){it.scanned=true;it.anim=0.0001;sndScan();addFloater(target.x,target.y-64,'🤖 bip!','#2a6ad4');}
+     if(target.items.every(i=>i.scanned))finishPayment(target,true);
+   }
+ }
+ // Tumpahan: muncul sesekali; CS jalan membersihkan, tanpa CS pemain tap 2x (di input)
+ if(!G.spill){G.spillT-=dt;if(G.spillT<=0){G.spill={x:rnd(120,330),y:rnd(350,395),taps:0};G.spillT=rnd(30,50);}}
+ else if(S.staff.cleaning){
+   const cs=G.cs,dx=G.spill.x-cs.x,dy=G.spill.y-cs.y,dist=Math.hypot(dx,dy);
+   if(dist>14){cs.x+=dx*Math.min(1,dt*2.6);cs.y+=dy*Math.min(1,dt*2.6);cs.cleanT=0;}
+   else{cs.cleanT+=dt;
+     if(cs.cleanT>=1.5){if(kidOn())addConfetti(G.spill.x,G.spill.y);addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;}}
+ }
+ // Manager: sekali sehari, motivasi saat >=2 pelanggan menunggu
+ if(S.staff.manager&&!G.mgrDone){
+   G.mgrT-=dt;
+   const waiting=G.queue.filter(c=>c.state==='queue'||c.state==='register');
+   if(G.mgrT<=0&&waiting.length>=2){G.mgrDone=true;for(const c of waiting)c.patience=Math.min(100,c.patience+20);
+     addFloater(210,240,t('motivasi'),'#9b59d0');sndHappy();}
+ }
 }
 function updatePlay(dt){
  if(!G||G.over)return;
+ staffLogic(dt);
  G.scanCd=Math.max(0,G.scanCd-dt*1000);
  if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0;}
  if(G.payAnim>0)G.payAnim-=dt;
@@ -395,147 +680,480 @@ function updatePlay(dt){
 /* ---------------- 5. RENDER 2.5D ---------------- */
 function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}}
 function txt(s,x,y,size,color,align,bold){ctx.fillStyle=color||'#222';ctx.font=(bold?'bold ':'')+size+'px "Segoe UI",system-ui,sans-serif';ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+let SCY=0,CLIPY=null; // konteks scroll: saat menggambar konten ter-scroll, SCY=offset & CLIPY={y0,y1} area layar
 function btn(x,y,w,h,label,id,opts){
  opts=opts||{};const dis=opts.dis;
  rr(x,y,w,h,10,dis?'#9aa3ad':(opts.color||'#2a9d4f'));
  if(opts.border){ctx.strokeStyle=opts.border;ctx.lineWidth=2;ctx.stroke();}
  txt(label,x+w/2,y+h/2,opts.size||16,'#fff','center',true);
- buttons.push({x,y,w,h,id,dis:!!dis,arg:opts.arg});
+ const sy=y-SCY; // koordinat layar (setelah scroll)
+ if(CLIPY&&(sy+h<CLIPY.y0||sy>CLIPY.y1))return; // di luar viewport scroll: jangan daftarkan hitbox
+ buttons.push({x,y:sy,w,h,id,dis:!!dis,arg:opts.arg});
 }
-function wallColor(){const sk=STORE_SKINS.find(s=>s.id===S.storeSkin);const a=AREAS[G?G.cfg.area:Math.min(2,Math.floor((S.day-1)/10))];return (sk&&sk.wall)||a.wall;}
+/* --- Scroll daftar (toko & profil): drag + wheel, momentum sederhana --- */
+const scrollY={shop:0,profile:0,avatar:0};
+let scrollMax={shop:0,profile:0,avatar:0};
+function clampScroll(k){scrollY[k]=clamp(scrollY[k],0,scrollMax[k]||0);}
+function scrollBy(dy){const k=(screen==='shop'||screen==='profile'||screen==='avatar')?screen:null;if(k){scrollY[k]+=dy;clampScroll(k);}}
+function regBtn(x,y,w,h,id,arg){const sy=y-SCY;if(CLIPY&&(sy+h<CLIPY.y0||sy>CLIPY.y1))return;buttons.push({x,y:sy,w,h,id,dis:false,arg});}
+function themeId(){return S.storeSkin||'modern';}
 function drawStore(areaIdx){
- const a=AREAS[areaIdx];const wall=wallColor();
- // dinding biru + garis aksen
- ctx.fillStyle=wall;ctx.fillRect(0,56,W,118);
- ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(0,150,W,5);
- ctx.fillStyle='rgba(31,90,138,0.55)';ctx.fillRect(0,168,W,6);
- // lantai kayu (papan horizontal)
- ctx.fillStyle=a.floor;ctx.fillRect(0,174,W,304);
- ctx.strokeStyle='rgba(120,72,20,0.28)';ctx.lineWidth=2;
- for(let y=192;y<478;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
- ctx.strokeStyle='rgba(120,72,20,0.16)';
- for(let rI=0;rI<16;rI++){const y=174+rI*19;const off=(rI%2)*90;for(let x=off;x<W;x+=180){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+19);ctx.stroke();}}
+ const a=AREAS[areaIdx];const th=themeId();const exp=S.expansion||0;
+ const wallC={modern:a.wall,tradisional:'#eccfa3',segar:'#cdeecb',retro:'#f0c8d8'}[th];
+ const floorC={modern:a.floor,tradisional:'#b57e46',segar:'#dcb57e',retro:'#e9e2d0'}[th];
+ // ===== dinding (per tema) =====
+ ctx.fillStyle=wallC;ctx.fillRect(0,56,W,118);
+ if(th==='tradisional'){ // garis anyaman bambu di dinding
+   ctx.strokeStyle='rgba(146,102,44,0.35)';ctx.lineWidth=2;
+   for(let x=8;x<W;x+=22){ctx.beginPath();ctx.moveTo(x,58);ctx.lineTo(x,172);ctx.stroke();}
+   ctx.strokeStyle='rgba(146,102,44,0.22)';
+   for(let x=8;x<W;x+=22){ctx.beginPath();ctx.moveTo(x,58);ctx.lineTo(x+22,172);ctx.stroke();}
+ }else if(th==='segar'){ // awning bergelombang di batas dinding
+   for(let x=0;x<W;x+=30){ctx.fillStyle=(x/30)%2?'#3fbf72':'#f7f3e8';ctx.beginPath();ctx.arc(x+15,152,15,0,Math.PI);ctx.fill();ctx.fillRect(x,137,30,15);}
+   ctx.fillStyle='#2a9d4f';ctx.fillRect(0,132,W,6);
+ }else if(th==='retro'){ // papan bulat gantung + garis pink
+   ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(0,150,W,5);
+   ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(37,84,14,0,7);ctx.fill();
+   ctx.fillStyle='#f7f3e8';ctx.beginPath();ctx.arc(37,84,10,0,7);ctx.fill();txt('★',37,85,12,'#c0392b','center',true);
+ }else{
+   ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(0,150,W,5);
+   ctx.fillStyle='rgba(31,90,138,0.55)';ctx.fillRect(0,168,W,6);
+ }
+ // ===== lantai (per tema) =====
+ ctx.fillStyle=floorC;ctx.fillRect(0,174,W,304);
+ if(th==='retro'){ // ubin kotak-kotak
+   const T2=32;for(let y=174;y<478;y+=T2)for(let x=0;x<W;x+=T2){if(((x+y)/T2)%2===0){ctx.fillStyle='rgba(122,58,44,0.55)';ctx.fillRect(x,y,T2,T2);}}
+   ctx.strokeStyle='rgba(90,60,40,0.25)';ctx.lineWidth=1;
+   for(let y=174;y<478;y+=T2){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   for(let x=0;x<W;x+=T2){ctx.beginPath();ctx.moveTo(x,174);ctx.lineTo(x,478);ctx.stroke();}
+ }else{ // papan kayu / terakota horizontal
+   ctx.strokeStyle=th==='tradisional'?'rgba(96,52,16,0.4)':'rgba(120,72,20,0.28)';ctx.lineWidth=2;
+   for(let y=192;y<478;y+=19){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   ctx.strokeStyle='rgba(120,72,20,0.16)';
+   for(let rI=0;rI<16;rI++){const y=174+rI*19;const off=(rI%2)*90;for(let x=off;x<W;x+=180){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+19);ctx.stroke();}}
+ }
  // papan nama toko
- rr(96,64,228,34,8,a.trim);txt('🏪 '+a.name.toUpperCase(),210,82,16,'#fff','center',true);
+ rr(96,64,228,34,8,a.trim);txt('🏪 '+t('area_'+areaIdx).toUpperCase(),210,82,16,'#fff','center',true);
+ // lampu gantung tradisional
+ if(th==='tradisional'){for(const lx of [52,368]){ctx.strokeStyle='#6a4a1a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lx,56);ctx.lineTo(lx,74);ctx.stroke();
+   ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.moveTo(lx-13,88);ctx.lineTo(lx+13,88);ctx.lineTo(lx+6,74);ctx.lineTo(lx-6,74);ctx.closePath();ctx.fill();
+   ctx.fillStyle='rgba(255,214,110,0.85)';ctx.beginPath();ctx.arc(lx,92,5,0,7);ctx.fill();}}
+ // papan harga tulis kapur (segar)
+ if(th==='segar'){rr(150,104,120,44,4,'#2f3b33');rr(150,104,120,44,4,'rgba(0,0,0,0)');ctx.strokeStyle='#a9743a';ctx.lineWidth=3;ctx.stroke();
+   txt('🍎 '+t('price_board'),210,118,11,'#ffd76a','center',true);txt('Rp • • •',210,134,9,'#e8f5e8','center');}
  // pintu STORAGE (kanan belakang)
  rr(356,100,50,74,3,'#8a97a5');rr(360,104,42,66,2,'#aeb9c4');txt('STORAGE',381,116,8,'#41505e','center',true);txt('📦',381,142,17,'#222','center');
  // pintu masuk (kiri belakang)
- rr(10,100,54,74,3,'#7ab8d9');rr(14,104,46,66,2,'#cdeefb');txt('MASUK',37,114,8,'#1f6a9a','center',true);txt('🚪',37,142,17,'#222','center');
- // lorong rak panjang (mid-ground) dgn muka atas isometrik
+ rr(10,100,54,74,3,'#7ab8d9');rr(14,104,46,66,2,'#cdeefb');txt(t('door_in'),37,114,8,'#1f6a9a','center',true);txt('🚪',37,142,17,'#222','center');
+ // dinding kulkas minuman (Ekspansi 2)
+ if(exp>=2){for(const fx of [238,300]){
+   rr(fx,102,56,72,4,'#dfe9f2');rr(fx+4,106,48,52,3,'rgba(160,220,250,0.65)');
+   const bc=['#e23b3b','#35a7e8','#f5a623','#3fbf72'];for(let rI=0;rI<3;rI++)for(let bI=0;bI<4;bI++){rr(fx+8+bI*11,112+rI*15,7,12,2,bc[(bI+rI)%4]);}
+   rr(fx+4,160,48,9,2,'#9fb6c6');txt('🥤',fx+28,120,1,'#222','center');}}
+ // ===== lorong rak (gaya per tema) =====
  const shelfCols=['#e23b3b','#35a7e8','#f5a623','#3fbf72','#9b59d0','#f07d18','#ffd76a','#4fc3e8'];
  function aisle(ax,ay,aw){
    ctx.fillStyle='rgba(0,0,0,0.16)';ctx.beginPath();ctx.ellipse(ax+aw/2,ay+44,aw/2,7,0,0,7);ctx.fill();
-   // muka atas (offset isometrik)
-   ctx.fillStyle='#eef4f9';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+10,ay-9);ctx.lineTo(ax+aw+10,ay-9);ctx.lineTo(ax+aw,ay);ctx.closePath();ctx.fill();
-   // badan rak + 2 baris barang warna-warni
-   rr(ax,ay,aw,38,3,'#d7e1ea');
-   for(let rI=0;rI<2;rI++){const ry=ay+4+rI*17;
-     for(let bx=ax+5;bx<ax+aw-12;bx+=17){rr(bx,ry,13,13,2,shelfCols[Math.floor(bx/17+rI*3+ax)%8]);rr(bx,ry,13,4,2,'rgba(255,255,255,0.4)');}}
-   rr(ax,ay+36,aw,5,2,'#5b7d99');
+   if(th==='tradisional'){ // rak kayu + anyaman + guci
+     rr(ax,ay,aw,38,2,'#a9743a');rr(ax-3,ay-4,6,46,2,'#7a5226');rr(ax+aw-3,ay-4,6,46,2,'#7a5226');
+     ctx.strokeStyle='rgba(70,42,10,0.5)';ctx.lineWidth=1;
+     for(let bx=ax+6;bx<ax+aw-8;bx+=16){ctx.beginPath();ctx.moveTo(bx,ay+3);ctx.lineTo(bx+10,ay+19);ctx.moveTo(bx+10,ay+3);ctx.lineTo(bx,ay+19);ctx.stroke();}
+     for(let bx=ax+5;bx<ax+aw-14;bx+=22){rr(bx,ay+21,15,14,4,shelfCols[Math.floor(bx/22)%8]);rr(bx+3,ay+18,9,4,2,'#6a4a1a');}
+     rr(ax,ay+36,aw,5,2,'#7a5226');
+   }else if(th==='segar'){ // peti kayu penuh buah/sayur bulat
+     rr(ax,ay,aw,38,3,'#c98f52');
+     for(let rI=0;rI<2;rI++){const ry=ay+5+rI*17;
+       for(let bx=ax+8;bx<ax+aw-8;bx+=15){ctx.fillStyle=shelfCols[Math.floor(bx/15+rI*3)%8];ctx.beginPath();ctx.arc(bx,ry+6,6,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,0.35)';ctx.beginPath();ctx.arc(bx-2,ry+4,2,0,7);ctx.fill();}}
+     rr(ax,ay+36,aw,5,2,'#a9743a');
+   }else if(th==='retro'){ // rak besi trim merah, ujung bulat
+     ctx.fillStyle='#f2e7da';ctx.beginPath();ctx.roundRect(ax,ay,aw,38,9);ctx.fill();
+     ctx.fillStyle='#c0392b';ctx.fillRect(ax,ay+17,aw,4);
+     for(let rI=0;rI<2;rI++){const ry=ay+3+rI*18;
+       for(let bx=ax+6;bx<ax+aw-12;bx+=17){rr(bx,ry,13,12,5,shelfCols[Math.floor(bx/17+rI*3)%8]);}}
+     rr(ax,ay+36,aw,5,2,'#8a4b3a');
+   }else{ // modern: rak besi + muka atas isometrik
+     ctx.fillStyle='#eef4f9';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+10,ay-9);ctx.lineTo(ax+aw+10,ay-9);ctx.lineTo(ax+aw,ay);ctx.closePath();ctx.fill();
+     rr(ax,ay,aw,38,3,'#d7e1ea');
+     for(let rI=0;rI<2;rI++){const ry=ay+4+rI*17;
+       for(let bx=ax+5;bx<ax+aw-12;bx+=17){rr(bx,ry,13,13,2,shelfCols[Math.floor(bx/17+rI*3+ax)%8]);rr(bx,ry,13,4,2,'rgba(255,255,255,0.4)');}}
+     rr(ax,ay+36,aw,5,2,'#5b7d99');
+   }
  }
  aisle(24,198,306);aisle(24,250,272);
+ if(exp>=1)aisle(24,300,176); // Ekspansi 1: lorong rak ketiga
  // freezer chest (tengah)
  ctx.fillStyle='rgba(0,0,0,0.15)';ctx.beginPath();ctx.ellipse(282,344,62,7,0,0,7);ctx.fill();
  rr(222,308,120,32,6,'#bfe6f5');rr(222,308,120,11,6,'#e6f7ff');ctx.fillStyle='#7ab8d9';ctx.fillRect(222,326,120,3);
- txt('❄ FREEZER',282,318,10,'#1f6a9a','center',true);
+ txt('❄ '+t('freezer'),282,318,10,'#1f6a9a','center',true);
  // peti buah/sayur (kiri depan freezer)
  for(let i=0;i<2;i++){const cx=22+i*4,cy=322-i*16;rr(cx,cy,52,17,3,'#a9743a');rr(cx,cy,52,5,2,'#c98f52');
    const fr=['#f07d18','#3fbf72','#e23b3b','#ffd76a'];for(let f=0;f<4;f++){ctx.fillStyle=fr[(f+i)%4];ctx.beginPath();ctx.arc(cx+9+f*12,cy-2,5,0,7);ctx.fill();}}
+ // Ekspansi 1: pojok buah ekstra (kanan freezer) + pot tanah liat tradisional
+ if(exp>=1){for(let i=0;i<2;i++){const cx=352,cy=330-i*17;rr(cx,cy,56,17,3,'#a9743a');rr(cx,cy,56,5,2,'#c98f52');
+   const fr=['#e23b3b','#ffd76a','#3fbf72','#f07d18'];for(let f=0;f<4;f++){ctx.fillStyle=fr[(f+i)%4];ctx.beginPath();ctx.arc(cx+10+f*12,cy-2,5,0,7);ctx.fill();}}}
+ if(th==='tradisional'){for(const px of [86,330]){rr(px,352,16,14,3,'#b56545');rr(px+2,348,12,5,2,'#96503a');}} // pot tanah liat
+ if(th==='segar'){for(const px of [196,404]){rr(px-8,336,16,13,3,'#3fbf72');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(px,332,8,0,7);ctx.fill();}} // pot tanaman
  // tumpahan + ember pel (detail hidup)
  ctx.fillStyle='rgba(140,210,245,0.55)';ctx.beginPath();ctx.ellipse(178,362,22,6,0,0,7);ctx.fill();
  rr(196,336,13,15,2,'#8a97a5');ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(202,336);ctx.lineTo(190,318);ctx.stroke();
+ // Antrian Nyaman terlihat: bangku tunggu (Lv>=1) + tali antrian (Lv>=3)
+ if(upgLvl('comfy')>=1){rr(8,352,52,8,3,'#8a5a2a');rr(12,360,6,16,2,'#6a4a1a');rr(50,360,6,16,2,'#6a4a1a');rr(8,344,52,7,3,'#a9743a');}
+ if(upgLvl('comfy')>=3){for(const px of [128,168]){ctx.fillStyle='#c9a227';ctx.beginPath();ctx.arc(px,318,5,0,7);ctx.fill();rr(px-2,318,4,34,2,'#8a6d1a');}
+   ctx.strokeStyle='#c0392b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(128,324);ctx.quadraticCurveTo(148,336,168,324);ctx.stroke();}
+ // Dekorasi terlihat: banner promo (Lv>=2), balon (Lv>=3), untaian bendera (Lv>=4 / bawaan Retro), bintang (Lv>=5)
+ const dec=upgLvl('decor');
+ if(dec>=2){rr(140,102,140,24,6,'#e2543e');txt('★ PROMO ★',210,114,13,'#fff','center',true);}
+ if(dec>=3){for(const bx of [76,344]){ctx.strokeStyle='rgba(90,60,40,0.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx,150);ctx.lineTo(bx,132);ctx.stroke();
+   ctx.fillStyle=bx<200?'#e2543e':'#35a7e8';ctx.beginPath();ctx.ellipse(bx,120,9,11,0,0,7);ctx.fill();}}
+ if(dec>=4||th==='retro'){const cols=['#e23b3b','#f5a623','#3fbf72','#35a7e8','#9b59d0'];
+   ctx.strokeStyle='rgba(70,50,20,0.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,60);ctx.quadraticCurveTo(210,84,W,60);ctx.stroke();
+   for(let i=0;i<10;i++){const fx=20+i*42,fy=66+Math.sin(i/9*Math.PI)*10;ctx.fillStyle=cols[i%5];ctx.beginPath();ctx.moveTo(fx-8,fy);ctx.lineTo(fx+8,fy);ctx.lineTo(fx,fy+13);ctx.closePath();ctx.fill();}}
+ if(dec>=5){for(let i=0;i<7;i++)txt('⭐',90+i*40,140,11,'#f5a623','center');}
  // kasir (kamu!) di kanan depan, belakang meja register
  drawCashier(352,346,1.04);
+ // Kasir Kedua (pegawai) berjaga di jalur 2 bila sudah direkrut + ekspansi 3
+ if(exp>=3&&S.staff&&S.staff.kasir2)drawCashierFigure(52,354,0.92,'celemek');
  // meja kasir / counter foreground
  ctx.fillStyle='rgba(0,0,0,0.20)';ctx.beginPath();ctx.ellipse(210,486,215,16,0,0,7);ctx.fill();
  rr(6,408,408,84,10,'#546a7a');rr(6,408,408,20,10,'#7d99ad');
- // belt conveyor (kiri-tengah)
+ // register kasir di atas counter + scanner genggam (Scanner Lv>=1)
+ rr(306,382,76,28,5,'#2e3440');rr(312,387,34,15,3,'#9fe8c9');txt('Rp',329,395,9,'#1d5c40','center',true);
+ for(let bI=0;bI<3;bI++){ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(356+bI*9,395,3,0,7);ctx.fill();}
+ if(upgLvl('scanner')>=1){rr(288,394,14,18,3,'#22314d');rr(291,388,8,8,2,'#e23b3b');} // scanner genggam di samping register
+ // Ekspansi 3: register jalur 2 di ujung kiri counter + papan KASIR 2
+ if(exp>=3){rr(20,382,64,28,5,'#2e3440');rr(26,387,30,15,3,'#9fe8c9');txt('Rp',41,395,9,'#1d5c40','center',true);
+   ctx.strokeStyle='#546a7a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(52,382);ctx.lineTo(52,362);ctx.stroke();
+   rr(14,340,76,22,6,'#2a6ad4');txt(t('lane2'),52,351,10,'#fff','center',true);
+   if(!(typeof S!=='undefined'&&S.staff&&S.staff.kasir2))txt(t('soon'),52,376,9,'#ffd76a','center',true); // SEGERA sampai Kasir Kedua direkrut
+   }
+ // Area besar (Supermarket ke atas): freezer kedua + kulkas ekstra di kiri
+ if(areaIdx>=3){ctx.fillStyle='rgba(0,0,0,0.15)';ctx.beginPath();ctx.ellipse(150,344,55,7,0,0,7);ctx.fill();
+   rr(96,308,108,32,6,'#bfe6f5');rr(96,308,108,11,6,'#e6f7ff');ctx.fillStyle='#7ab8d9';ctx.fillRect(96,326,108,3);
+   txt('❄ '+t('freezer'),150,318,10,'#1f6a9a','center',true);}
+ if(areaIdx>=4){rr(70,102,50,72,4,'#dfe9f2');rr(74,106,42,52,3,'rgba(160,220,250,0.65)');
+   const bc2=['#f5a623','#e23b3b','#3fbf72','#35a7e8'];for(let rI=0;rI<3;rI++)for(let bI=0;bI<3;bI++)rr(78+bI*12,112+rI*15,8,12,2,bc2[(bI+rI)%4]);rr(74,160,42,9,2,'#9fb6c6');}
+ // Dekorasi Lv>=1: pot tanaman di counter
+ if(dec>=1){rr(392,394,15,12,3,'#b56545');ctx.fillStyle='#2a9d4f';ctx.beginPath();ctx.arc(399,390,8,0,7);ctx.fill();}
+ // belt conveyor (kiri-tengah) — Slot Belt Ekstra: jalur atas + pembatas tengah terlihat
+ const beltLv=upgLvl('belt');
+ if(beltLv>=1){rr(18,412,252,18,7,'#39424f');ctx.fillStyle='#4c5768';for(let x=26;x<262;x+=26)ctx.fillRect(x,412,11,18);}
  rr(18,436,252,44,8,'#2e3440');
  ctx.save();ctx.beginPath();ctx.roundRect(18,436,252,44,8);ctx.clip();
  ctx.fillStyle='#454e5e';const off=(performance.now()/28)%26;
  for(let x=-26+off;x<280;x+=26){ctx.fillRect(x,436,13,44);}
  ctx.restore();
+ if(beltLv>=2){ctx.fillStyle='#ffd76a';ctx.fillRect(18,456,252,3);} // pembatas jalur emas
  txt('◀ ◀ ◀',46,424,11,'#dfe9f2','left',true);
  // area kantong (kanan)
- rr(282,436,126,44,8,'#3fbf72');txt('🛍️ KANTONG',345,458,12,'#fff','center',true);
+ rr(282,436,126,44,8,'#3fbf72');txt('🛍️ '+t('bag'),345,458,12,'#fff','center',true);
 }
-function drawPerson(x,y,s,skin,shirt,mood,patience,isCust){
- ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+/* stage: 0 SABAR, 1 BOSEN, 2 GAK SABAR, 3 MARAH (dari moodStage) */
+function drawPerson(x,y,s,skin,shirt,stage,seed){
+ const now=performance.now()/1000;const ph=(seed||0)*3.7;
+ // animasi idle per tahap: sabar diam, bosen bergoyang pelan, gak sabar goyang cepat, marah bergetar
+ let sway=0;
+ if(stage===1)sway=Math.sin(now*1.6+ph)*1.6;
+ else if(stage===2)sway=Math.sin(now*5+ph)*1.8;
+ else if(stage===3)sway=Math.sin(now*34+ph)*1.4;
+ ctx.save();ctx.translate(x+sway,y);ctx.scale(s,s);
  // bayangan
  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.beginPath();ctx.ellipse(0,44,24,6,0,0,7);ctx.fill();
  // badan
  rr(-17,2,34,42,9,shirt);
- // kepala
+ if(stage===2){ // lengan menyilang
+   ctx.strokeStyle='rgba(0,0,0,0.4)';ctx.lineWidth=4;ctx.beginPath();
+   ctx.moveTo(-13,16);ctx.lineTo(13,30);ctx.moveTo(13,16);ctx.lineTo(-13,30);ctx.stroke();
+ }
+ // kepala (marah: rona merah)
  ctx.fillStyle=skin;ctx.beginPath();ctx.arc(0,-16,15,0,7);ctx.fill();
+ if(stage===3){ctx.fillStyle='rgba(226,59,59,0.35)';ctx.beginPath();ctx.arc(0,-16,15,0,7);ctx.fill();}
  // rambut
  ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(0,-20,15,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-15,-20,30,4);
- // mata & mulut
- ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-13,1.8,0,7);ctx.arc(5,-13,1.8,0,7);ctx.fill();
- ctx.strokeStyle='#222';ctx.lineWidth=1.6;ctx.beginPath();
- if(mood<0)ctx.arc(0,-2,5,Math.PI*1.15,Math.PI*1.85);else ctx.arc(0,-9,5,Math.PI*0.15,Math.PI*0.85);
- ctx.stroke();
+ ctx.strokeStyle='#222';ctx.fillStyle='#222';ctx.lineWidth=1.6;
+ if(stage===0){ // sabar: senyum biasa
+   ctx.beginPath();ctx.arc(-5,-13,1.8,0,7);ctx.arc(5,-13,1.8,0,7);ctx.fill();
+   ctx.beginPath();ctx.arc(0,-9,5,Math.PI*0.15,Math.PI*0.85);ctx.stroke();
+ }else if(stage===1){ // bosen: kelopak setengah tertutup + mulut datar
+   ctx.beginPath();ctx.arc(-5,-13,1.8,0,7);ctx.arc(5,-13,1.8,0,7);ctx.fill();
+   rr(-8,-17,6,3,1,'#3a2a1a');rr(2,-17,6,3,1,'#3a2a1a');
+   ctx.beginPath();ctx.moveTo(-4,-5);ctx.lineTo(4,-5);ctx.stroke();
+ }else if(stage===2){ // gak sabar: alis miring + cemberut
+   ctx.beginPath();ctx.arc(-5,-13,1.8,0,7);ctx.arc(5,-13,1.8,0,7);ctx.fill();
+   ctx.beginPath();ctx.moveTo(-9,-19);ctx.lineTo(-2,-16);ctx.moveTo(9,-19);ctx.lineTo(2,-16);ctx.stroke();
+   ctx.beginPath();ctx.arc(0,-1,5,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+ }else{ // marah: alis tajam + cemberut dalam + tanda 💢
+   ctx.beginPath();ctx.arc(-5,-13,1.9,0,7);ctx.arc(5,-13,1.9,0,7);ctx.fill();
+   ctx.beginPath();ctx.moveTo(-9,-20);ctx.lineTo(-2,-15);ctx.moveTo(9,-20);ctx.lineTo(2,-15);ctx.stroke();
+   ctx.beginPath();ctx.arc(0,0,5.5,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+   txt('💢',17,-26,13,'#e23b3b','center');
+ }
  ctx.restore();
+ // gelembung mood sesekali (bosen: …, gak sabar: !) — deterministik dari waktu+seed, tanpa alokasi
+ if(stage===1||stage===2){const cyc=(now*0.24+(seed||0))%1;
+   if(cyc<0.4){const bx=x+16*s,by=y-46*s;rr(bx-8,by-8,16,13,5,'rgba(255,255,255,0.92)');txt(stage===1?'…':'!',bx,by-1,stage===1?11:12,'#546a7a','center',true);}}
 }
 function drawBalloon(c){
- if(G&&G.kid){ // Mode Anak: wajah senyum saja, tanpa balon tekanan kesabaran
+ const stage=moodStage(c);
+ if(G&&G.kid){ // Mode Anak: wajah senyum (atau ngantuk lucu kalau lama menunggu), tanpa tekanan
    const s=c.scale,by=c.y-58*s;
-   rr(c.x-15,by-11,30,16,5,'rgba(255,255,255,0.95)');txt('😊',c.x,by-2,11,'#222','center');
+   rr(c.x-15,by-11,30,16,5,'rgba(255,255,255,0.95)');txt(stage>=1?'😴':'😊',c.x,by-2,11,'#222','center');
    txt(c.name,c.x+20,by+2,10,'rgba(34,49,77,0.85)','left',true);
    return;
  }
  const s=c.scale,w=54,bx=c.x-w/2,by=c.y-58*s,patience=c.patience;
- rr(bx-2,by-11,30,13,4,'rgba(255,255,255,0.95)');txt(patience>55?'😊':patience>28?'😐':'😖',bx+13,by-4,10,'#222','center');
+ const face=['😊','😑','😤','😡'][stage];
+ const barC=['#3fbf72','#f5d13d','#f07d18','#e23b3b'][stage];
+ rr(bx-2,by-11,30,13,4,'rgba(255,255,255,0.95)');txt(face,bx+13,by-4,10,'#222','center');
  rr(bx,by+4,w,7,3,'rgba(0,0,0,0.35)');
- rr(bx,by+4,w*clamp(patience,0,100)/100,7,3,patience>55?'#3fbf72':patience>28?'#f5a623':'#e23b3b');
+ let bw2=w*clamp(patience,0,100)/100;
+ if(stage===3)bw2*=0.85+0.15*Math.sin(performance.now()/110); // bar marah berdenyut
+ rr(bx,by+4,bw2,7,3,barC);
  txt(c.name,bx+w+6,by+2,10,'rgba(34,49,77,0.85)','left',true);
 }
-function drawCashier(x,y,s){
- const sk=CASHIER_SKINS.find(k=>k.id===S.cashierSkin)||CASHIER_SKINS[0];
+/* Figur kasir per OUTFIT: tiap skin beda BENTUK (celemek, motif batik, rompi+dasi, hood, garis retro) */
+function drawCashierFigure(x,y,s,skinId){
+ const sk=CASHIER_SKINS.find(k=>k.id===skinId)||CASHIER_SKINS[0];
  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.beginPath();ctx.ellipse(0,44,24,6,0,0,7);ctx.fill();
- rr(-17,2,34,42,9,sk.shirt);rr(-17,2,34,12,6,'rgba(255,255,255,0.25)');
+ if(sk.id==='hoodie'){ctx.fillStyle='#1f7a6e';ctx.beginPath();ctx.arc(0,-10,20,Math.PI*0.95,Math.PI*2.05);ctx.fill();} // hood di belakang kepala
+ rr(-17,2,34,42,9,sk.shirt);
+ ctx.save();ctx.beginPath();ctx.roundRect(-17,2,34,42,9);ctx.clip();
+ if(sk.id==='batik'){ // motif batik: belah ketupat + titik, terpotong bentuk badan
+   ctx.strokeStyle='#e8c87a';ctx.fillStyle='#e8c87a';ctx.lineWidth=1.2;
+   for(let gy=8;gy<44;gy+=11)for(let gx=-16;gx<18;gx+=11){
+     ctx.beginPath();ctx.moveTo(gx,gy-4);ctx.lineTo(gx+4,gy);ctx.lineTo(gx,gy+4);ctx.lineTo(gx-4,gy);ctx.closePath();ctx.stroke();
+     ctx.beginPath();ctx.arc(gx,gy,1.1,0,7);ctx.fill();}
+ }else if(sk.id==='retro'){ // garis horizontal retro
+   ctx.fillStyle='#f7f3e8';for(let gy=8;gy<44;gy+=11)ctx.fillRect(-17,gy,34,5);
+ }else if(sk.id==='rompi'){ // panel rompi V gelap + dasi
+   ctx.fillStyle='#2b2f3a';ctx.beginPath();ctx.moveTo(-17,2);ctx.lineTo(-3,2);ctx.lineTo(-9,44);ctx.lineTo(-17,44);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(17,2);ctx.lineTo(3,2);ctx.lineTo(9,44);ctx.lineTo(17,44);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(3,11);ctx.lineTo(0,20);ctx.lineTo(-3,11);ctx.closePath();ctx.fill();ctx.fillRect(-1.5,18,3,12);
+ }
+ ctx.restore();
+ if(sk.id==='celemek'){ // celemek krem + kantong + tali leher
+   rr(-11,12,22,30,4,'#f2ead8');rr(-6,30,12,8,2,'#e0d2b2');
+   ctx.strokeStyle='#d8c9a4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,12);ctx.lineTo(0,3);ctx.lineTo(6,12);ctx.stroke();
+ }else if(sk.id==='hoodie'){ // kantong depan + tali
+   rr(-10,27,20,11,3,'#1f7a6e');ctx.strokeStyle='#e8f5f2';ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.moveTo(-3,6);ctx.lineTo(-3,13);ctx.moveTo(3,6);ctx.lineTo(3,13);ctx.stroke();
+ }else if(sk.id==='polos'){rr(-17,2,34,12,6,'rgba(255,255,255,0.25)');}
+ // kepala
  ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(0,-16,15,0,7);ctx.fill();
- ctx.fillStyle=sk.hat;ctx.beginPath();ctx.arc(0,-19,15,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-17,-20,34,5);
+ if(sk.id==='celemek'){ // topi + brim
+   ctx.fillStyle='#2a6ad4';ctx.beginPath();ctx.arc(0,-19,15,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-19,-20,38,5);
+ }else if(sk.id==='retro'){ // topi kertas putih trapesium
+   ctx.fillStyle='#f7f3e8';ctx.beginPath();ctx.moveTo(-11,-24);ctx.lineTo(11,-24);ctx.lineTo(8,-33);ctx.lineTo(-8,-33);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#22314d';ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(-13,-8);ctx.lineTo(-6,-11);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(6,-4);ctx.lineTo(13,-8);ctx.lineTo(6,-11);ctx.closePath();ctx.fill(); // dasi kupu-kupu
+ }else if(sk.id!=='hoodie'){ // rambut biasa
+   ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(0,-20,15,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-15,-20,30,4);
+ }
  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-5,-15,1.8,0,7);ctx.arc(5,-15,1.8,0,7);ctx.fill();
  ctx.strokeStyle='#222';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,-9,5,Math.PI*0.15,Math.PI*0.85);ctx.stroke();
  ctx.restore();
- txt('KAMU',x,y-56*s,10,'#fff','center',true);
 }
-function drawItem(it,x,y,s){
- const w=48*s,h=42*s;
- ctx.save();ctx.translate(x,y);
- if(it.anim>0){const t=it.anim;ctx.globalAlpha=1-t*0.6;ctx.translate(t*190,-t*6);}
- rr(-w/2,-h/2,w,h,5,it.c);rr(-w/2,-h/2,w,11*s,5,'rgba(255,255,255,0.4)');
- txt(it.t,0,3*s,Math.max(7,9*s),'#fff','center',true);
- if(it.priceCheck){rr(-w/2,-h/2,w,h,5,'rgba(230,40,40,0.25)');txt('❓',0,-12*s,13*s,'#fff','center',true);}
- else{ // barcode
-   ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(-11*s,h/2-11*s,22*s,7*s);
-   ctx.fillStyle='#222';for(let i=0;i<6;i++)ctx.fillRect((-10+i*3.6)*s,h/2-10*s,1.6*s,5*s);
+function drawCashier(x,y,s){drawCashierFigure(x,y,s,S.cashierSkin);txt(t('you'),x,y-56*s,10,'#fff','center',true);}
+/* Bingkai avatar tema minimarket: digambar sesuai namanya, bentuk bold biar terbaca kecil */
+function drawFrameRing(x,y,r,fid){
+ // outline tegas di luar ring: motif tetap kontras di panel terang maupun gelap
+ ctx.strokeStyle='rgba(34,49,77,0.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+2+Math.max(3,r*0.2)/2+1,0,7);ctx.stroke();
+ if(fid==='bintang'){ // bintang di belakang digambar oleh drawStarBehind SEBELUM wajah; di sini hanya ring
  }
+ if(fid==='neon'){ctx.save();ctx.shadowColor='#22d3ee';ctx.shadowBlur=16;ctx.strokeStyle='#22d3ee';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(x,y,r+5,0,7);ctx.stroke();ctx.restore();}
+ ctx.lineWidth=Math.max(3,r*0.2);
+ if(fid==='struk'){ctx.strokeStyle='#f7f3e8';ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.stroke();
+   ctx.strokeStyle='rgba(120,110,90,0.55)';ctx.lineWidth=1.4;ctx.setLineDash([4,4]);
+   ctx.beginPath();ctx.arc(x,y,r+2,Math.PI*0.15,Math.PI*0.85);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#f7f3e8';ctx.beginPath(); // tepi sobek zigzag di bawah
+   for(let i=0;i<7;i++){const zx=x-r*0.72+i*r*0.24;ctx.moveTo(zx,y+r+2);ctx.lineTo(zx+r*0.12,y+r+2+r*0.22);ctx.lineTo(zx+r*0.24,y+r+2);}
+   ctx.fill();
+ }else if(fid==='keranjang'){ctx.strokeStyle='#f07d18';ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.stroke();
+   ctx.strokeStyle='#c25e0e';ctx.lineWidth=Math.max(2,r*0.13);ctx.setLineDash([r*0.34,r*0.22]);
+   ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.stroke();ctx.setLineDash([]);
+ }else if(fid==='daun'){ctx.strokeStyle='#2a9d4f';ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.stroke();
+   for(let i=0;i<9;i++){const ang=i/9*Math.PI*2;ctx.save();ctx.translate(x+Math.cos(ang)*(r+3),y+Math.sin(ang)*(r+3));ctx.rotate(ang+Math.PI/2);
+     ctx.fillStyle=i%2?'#3fbf72':'#57d977';ctx.beginPath();ctx.ellipse(0,0,r*0.13,r*0.3,0,0,7);ctx.fill();ctx.restore();}
+ }else if(fid==='neon'){ctx.strokeStyle='#ff5da2';ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.stroke();
+ }else if(fid==='koin'){ctx.strokeStyle='#c98f0a';ctx.lineWidth=Math.max(2,r*0.08);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+   for(let i=0;i<10;i++){const ang=i/10*Math.PI*2,cx=x+Math.cos(ang)*(r+3),cy=y+Math.sin(ang)*(r+3);
+     ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(cx,cy,r*0.24,0,7);ctx.fill();
+     ctx.strokeStyle='#c98f0a';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx,cy,r*0.24,0,7);ctx.stroke();
+     ctx.beginPath();ctx.arc(cx,cy,r*0.13,0,7);ctx.stroke();}
+ }else if(fid==='permen'){const cols=['#ff5da2','#f5a623','#ffd76a','#3fbf72','#35a7e8','#9b59d0'];
+   for(let i=0;i<6;i++){ctx.strokeStyle=cols[i];ctx.beginPath();ctx.arc(x,y,r+2,i*Math.PI/3,(i+1)*Math.PI/3);ctx.stroke();}
+   ctx.fillStyle='#fff';for(let i=0;i<6;i++){const ang=i*Math.PI/3+Math.PI/6;ctx.beginPath();ctx.arc(x+Math.cos(ang)*(r+2),y+Math.sin(ang)*(r+2),r*0.07,0,7);ctx.fill();}
+ }else if(fid==='bintang'){ctx.strokeStyle='#f5b921';ctx.beginPath();ctx.arc(x,y,r+1,0,7);ctx.stroke();
+   txt('✦',x-r-4,y-r-2,r*0.5,'#ffd76a','center');txt('✦',x+r+3,y+r*0.5,r*0.4,'#ffd76a','center');
+ }else{ctx.strokeStyle='#ffd76a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();}
+}
+/* Bintang Kasir: bintang emas digambar DULU (di belakang), ujungnya saja yg mengintip keluar lingkaran */
+function drawStarBehind(x,y,r){
+ ctx.fillStyle='#f5b921';ctx.strokeStyle='#c98f0a';ctx.lineWidth=2;ctx.beginPath();
+ for(let i=0;i<10;i++){const ang=-Math.PI/2+i*Math.PI/5,rad=i%2?r*1.04:r*1.32;
+   const px=x+Math.cos(ang)*rad,py=y+Math.sin(ang)*rad;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+ ctx.closePath();ctx.fill();ctx.stroke();
+}
+/* Wajah avatar (profil & picker): variasi tone, rambut, aksesoris. frameId opsional (preview picker) */
+function drawAvatarFace(x,y,r,avId,frameId){
+ const fid=frameId||S.frame||'struk';
+ if(fid==='bintang')drawStarBehind(x,y,r);
+ ctx.save();ctx.translate(x,y);
+ if(avId==='photo'&&photoImg&&photoImg.complete&&photoImg.naturalWidth){ // foto upload: clip lingkaran
+   ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.clip();ctx.drawImage(photoImg,-r,-r,r*2,r*2);ctx.restore();
+   drawFrameRing(x,y,r,fid);return;
+ }
+ const tones={'kasir':'#f2c79b','ceria':'#e0aa72','topi':'#c98a54','hijab':'#f2c79b','headset':'#a86a3c','sanggul':'#e0aa72','kacamata':'#f2c79b','kumis':'#c98a54'};
+ ctx.fillStyle=tones[avId]||'#f2c79b';ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.clip();
+ if(avId==='hijab'){ctx.fillStyle='#7a4a9e';ctx.beginPath();ctx.arc(0,-r*0.12,r*1.02,0,7);ctx.fill();ctx.fillStyle=tones[avId];ctx.beginPath();ctx.arc(0,r*0.05,r*0.72,0,7);ctx.fill();}
+ else if(avId==='sanggul'){ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(0,-r*0.78,r*0.42,0,7);ctx.fill();ctx.beginPath();ctx.arc(0,-r*0.3,r,Math.PI,Math.PI*2);ctx.fill();}
+ else if(avId!=='headset'){ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(0,-r*0.3,r,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-r,-r*0.32,r*2,r*0.22);}
+ ctx.restore();
+ ctx.fillStyle='#222';
+ ctx.beginPath();ctx.arc(-r*0.33,-r*0.05,r*0.11,0,7);ctx.arc(r*0.33,-r*0.05,r*0.11,0,7);ctx.fill();
+ ctx.strokeStyle='#222';ctx.lineWidth=Math.max(1.4,r*0.09);
+ ctx.beginPath();ctx.arc(0,r*0.22,r*0.34,Math.PI*0.15,Math.PI*0.85);ctx.stroke();
+ if(avId==='topi'){ctx.fillStyle='#2a6ad4';ctx.beginPath();ctx.arc(0,-r*0.42,r*0.98,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-r*1.15,-r*0.46,r*2.3,r*0.24);}
+ if(avId==='kacamata'){ctx.strokeStyle='#22314d';ctx.lineWidth=Math.max(1.6,r*0.1);
+   ctx.beginPath();ctx.arc(-r*0.34,-r*0.05,r*0.3,0,7);ctx.stroke();ctx.beginPath();ctx.arc(r*0.34,-r*0.05,r*0.3,0,7);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-r*0.04,-r*0.05);ctx.lineTo(r*0.04,-r*0.05);ctx.stroke();}
+ if(avId==='headset'){ctx.strokeStyle='#22314d';ctx.lineWidth=r*0.16;ctx.beginPath();ctx.arc(0,-r*0.08,r*0.92,Math.PI*1.02,Math.PI*1.98);ctx.stroke();
+   ctx.fillStyle='#22314d';rr(-r*1.02,-r*0.28,r*0.3,r*0.55,r*0.1,'#22314d');rr(r*0.72,-r*0.28,r*0.3,r*0.55,r*0.1,'#22314d');
+   ctx.strokeStyle='#22314d';ctx.lineWidth=r*0.09;ctx.beginPath();ctx.moveTo(r*0.85,r*0.25);ctx.quadraticCurveTo(r*0.9,r*0.6,r*0.4,r*0.62);ctx.stroke();}
+ if(avId==='kumis'){ctx.strokeStyle='#2a1a10';ctx.lineWidth=r*0.14;ctx.beginPath();ctx.arc(-r*0.16,r*0.3,r*0.17,Math.PI*0.1,Math.PI*0.95);ctx.stroke();ctx.beginPath();ctx.arc(r*0.16,r*0.3,r*0.17,Math.PI*0.05,Math.PI*0.9);ctx.stroke();}
+ if(avId==='kasir'){ // default: ikut aksesoris skin yg dipakai
+   if(S.cashierSkin==='celemek'){ctx.fillStyle='#2a6ad4';ctx.beginPath();ctx.arc(0,-r*0.42,r*0.98,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-r*1.15,-r*0.46,r*2.3,r*0.24);}
+   else if(S.cashierSkin==='retro'){ctx.fillStyle='#f7f3e8';ctx.beginPath();ctx.moveTo(-r*0.7,-r*0.5);ctx.lineTo(r*0.7,-r*0.5);ctx.lineTo(r*0.5,-r*1.0);ctx.lineTo(-r*0.5,-r*1.0);ctx.closePath();ctx.fill();}
+ }
+ ctx.restore();
+ drawFrameRing(x,y,r,fid);
+}
+/* Barang digambar SESUAI BENTUK ASLINYA + kemasan khas mereknya (bukan kotak generik) */
+function drawItem(it,x,y,s){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ if(it.anim>0){const t=it.anim;ctx.globalAlpha=1-t*0.6;ctx.translate(t*190,-t*6);}
+ const C=(cx,cy,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();};
+ const T=(str,tx,ty,size,col)=>txt(str,tx,ty,size,col||'#fff','center',true);
+ switch(it.sh){
+  case 'bottle': // AQUA: botol bening tinggi, tutup biru muda, label biru gelombang
+   rr(-4,-24,8,5,2,'#7ec8f2');rr(-7,-20,14,6,2,'#bfe6fb');
+   rr(-11,-15,22,37,7,'rgba(190,230,250,0.9)');rr(-11,-2,22,13,3,'#1f7ac2');T('AQUA',0,5,6.5);
+   ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-11,8);ctx.quadraticCurveTo(0,4,11,8);ctx.stroke();break;
+  case 'bottleSq': // TEH BOTOL SOSRO: botol kotak amber, label merah
+   rr(-3,-23,6,4,1,'#c0392b');rr(-9,-20,18,5,2,'#a0682a');
+   rr(-12,-16,24,38,4,'#b5762e');rr(-12,-6,24,15,2,'#d42a2a');T('SOSRO',0,2,6.5);
+   rr(-12,-16,24,5,2,'rgba(255,255,255,0.35)');break;
+  case 'sport': // POCARI SWEAT: botol biru muda-putih + tetesan
+   rr(-4,-24,8,5,2,'#1f6ac2');rr(-7,-20,14,6,2,'#e8f4fb');
+   rr(-11,-15,22,37,7,'#a8d8f5');rr(-11,-4,22,16,3,'#eef7fd');T('POCARI',0,4,5.5,'#1f6ac2');
+   C(0,-10,3.4,'#35a7e8');break;
+  case 'noodle': case 'noodle2': { // INDOMIE / SEDAAP: bungkus mie, blok mie bergelombang + lingkaran piring
+   const main=it.sh==='noodle'?'#e23b3b':'#f06418',band=it.sh==='noodle'?'#ffd76a':'#35a7e8';
+   rr(-20,-15,40,34,4,main);rr(-20,-15,40,10,4,band);
+   ctx.strokeStyle='#f7d774';ctx.lineWidth=1.6;for(let rI=0;rI<3;rI++){ctx.beginPath();
+     for(let px=-14;px<=14;px+=4){const py=6+rI*5+((px/4)%2?1.6:-1.6);px===-14?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();}
+   C(11,-1,6,'#fff');C(11,-1,4,'#f5a623');T(it.sh==='noodle'?'INDOMIE':'SEDAAP',0,-9,6.5,it.sh==='noodle'?'#c0392b':'#fff');break;}
+  case 'sachet': // KOPI KAPAL API: sachet hitam, pita merah, jangkar putih
+   rr(-13,-19,26,40,3,'#191919');rr(-13,-19,26,4,2,'#3a3a3a');
+   rr(-13,-8,26,9,2,'#d42a2a');T('KAPAL API',0,-3,5.5);
+   T('⚓',0,10,11);break;
+  case 'sack': // BERAS: karung tenun diikat di atas, garis merah, gundukan beras
+   ctx.fillStyle='#e8e2d2';ctx.beginPath();ctx.moveTo(-15,20);ctx.quadraticCurveTo(-19,-6,-9,-14);ctx.lineTo(9,-14);ctx.quadraticCurveTo(19,-6,15,20);ctx.closePath();ctx.fill();
+   rr(-6,-21,12,8,3,'#d8cfb8');ctx.fillStyle='#c0392b';ctx.fillRect(-16,4,32,5);
+   ctx.fillStyle='#fff';for(let i=0;i<5;i++)C(-8+i*4,-16,1.7,'#fff');T('BERAS',0,14,7,'#8a6d3a');break;
+  case 'eggs': // TELUR: nampan abu + 6 telur krem
+   rr(-20,6,40,13,3,'#9a8d7a');rr(-20,2,40,6,3,'#b0a28c');
+   for(let i=0;i<3;i++){C(-12+i*12,-2,6,'#f7e3bb');C(-12+i*12,8,6,'#f2d49b');}
+   ctx.strokeStyle='rgba(120,100,70,0.5)';ctx.lineWidth=1;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-12+i*12,-2,6,0,7);ctx.stroke();}break;
+  case 'carton': // SUSU ULTRA: karton atap segitiga biru-putih + bercak sapi
+   ctx.fillStyle='#3f6fd8';ctx.beginPath();ctx.moveTo(-14,20);ctx.lineTo(-14,-8);ctx.lineTo(0,-19);ctx.lineTo(14,-8);ctx.lineTo(14,20);ctx.closePath();ctx.fill();
+   rr(-14,2,28,18,2,'#eef4fb');C(-6,9,3.4,'#3a3a3a');C(5,13,2.6,'#3a3a3a');C(8,5,2,'#3a3a3a');T('ULTRA',0,-9,7,'#fff');break;
+  case 'loaf': // ROTI SARI ROTI: roti tawar di plastik bening, pita label hijau-putih
+   ctx.fillStyle='#eec27f';ctx.beginPath();ctx.moveTo(-18,18);ctx.lineTo(-18,-2);ctx.quadraticCurveTo(-18,-14,0,-14);ctx.quadraticCurveTo(18,-14,18,-2);ctx.lineTo(18,18);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(160,110,50,0.6)';ctx.lineWidth=1.4;for(const lx of [-8,0,8]){ctx.beginPath();ctx.moveTo(lx,-12);ctx.lineTo(lx,16);ctx.stroke();}
+   rr(-19,4,38,10,3,'rgba(255,255,255,0.85)');rr(-19,4,38,10,3,'rgba(0,0,0,0)');T('SARI ROTI',0,9,6,'#2a9d4f');
+   rr(-19,-16,38,36,5,'rgba(200,235,255,0.25)');break;
+  case 'bar': // SABUN LIFEBUOY: batang merah + swoosh putih + gelembung
+   rr(-17,-8,34,24,9,'#d42a2a');rr(-17,-8,34,9,7,'rgba(255,255,255,0.3)');
+   ctx.strokeStyle='#fff';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-13,8);ctx.quadraticCurveTo(0,-2,13,7);ctx.stroke();
+   C(-11,-14,3,'rgba(190,230,250,0.9)');C(-5,-18,2.2,'rgba(190,230,250,0.9)');C(13,-13,2.6,'rgba(190,230,250,0.9)');T('SABUN',0,13,5.5);break;
+  case 'strip': // SHAMPO SACHET: rentengan 3 sachet + tetesan
+   for(let i=0;i<3;i++){const sx=-15+i*11;rr(sx,-14,10,32,2,i%2?'#7a3fd1':'#9b59d0');rr(sx,-14,10,5,2,'rgba(255,255,255,0.45)');C(sx+5,4,2.6,'#bfe6fb');}
+   ctx.strokeStyle='#5b2a8a';ctx.lineWidth=1;for(const lx of [-4,7]){ctx.beginPath();ctx.moveTo(lx,-14);ctx.lineTo(lx,18);ctx.stroke();}break;
+  case 'biscuit': // ROMA: bungkus merah + biskuit bundar
+   rr(-18,-14,36,32,4,'#c0392b');rr(-18,-14,36,8,4,'#8e2418');
+   C(-7,4,6.5,'#e8b96a');C(7,4,6.5,'#e8b96a');ctx.fillStyle='#c98f3a';C(-7,4,1.6,'#c98f3a');C(7,4,1.6,'#c98f3a');
+   T('ROMA',0,-9,7,'#ffd76a');break;
+  case 'oil': // MINYAK GORENG: botol kuning bergagang, tutup merah
+   rr(-3,-24,7,5,1,'#d42a2a');ctx.fillStyle='#f7d038';ctx.beginPath();
+   ctx.moveTo(-6,-20);ctx.lineTo(5,-20);ctx.quadraticCurveTo(13,-14,12,-2);ctx.lineTo(12,20);ctx.lineTo(-12,20);ctx.lineTo(-12,-2);ctx.quadraticCurveTo(-13,-14,-6,-20);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#d9a406';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(13,-8,4.4,-1.2,1.2);ctx.stroke();
+   rr(-12,0,24,11,2,'#fff');T('MINYAK',0,6,6,'#c98f0a');break;
+  case 'sugarbag': // GULA (Gulaku-style): kantong putih-hijau + kristal berkilau
+   ctx.fillStyle='#f4f4f4';ctx.beginPath();ctx.moveTo(-14,20);ctx.lineTo(-16,-10);ctx.quadraticCurveTo(0,-17,16,-10);ctx.lineTo(14,20);ctx.closePath();ctx.fill();
+   rr(-15,-2,30,12,3,'#2a9d4f');T('GULA',0,4,8,'#fff');
+   T('✦',-8,-11,7,'#ffd76a');T('✦',7,-13,6,'#ffd76a');T('✦',1,-8,5,'#ffd76a');break;
+  case 'chips': // CHITATO: bungkus kerut kuning-hijau + garis gelombang kentang
+   ctx.fillStyle='#f5c81e';ctx.beginPath();ctx.moveTo(-17,-14);
+   for(let px=-17;px<17;px+=6)ctx.lineTo(px+3,-17);
+   ctx.lineTo(17,14);for(let px=17;px>-17;px-=6)ctx.lineTo(px-3,17);ctx.closePath();ctx.fill();
+   rr(-17,-4,34,12,3,'#3fbf72');T('CHITATO',0,2,6.5);
+   ctx.strokeStyle='#c98f0a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-13,12);ctx.quadraticCurveTo(0,8,13,12);ctx.stroke();break;
+  case 'sauce': // KECAP BANGO: botol kecap gelap, label krem, tutup emas
+   rr(-3,-23,6,4,1,'#e8b93b');rr(-6,-20,12,6,2,'#5a4020');
+   ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.moveTo(-6,-15);ctx.quadraticCurveTo(-13,-6,-12,4);ctx.lineTo(-11,20);ctx.lineTo(11,20);ctx.lineTo(12,4);ctx.quadraticCurveTo(13,-6,6,-15);ctx.closePath();ctx.fill();
+   rr(-9,-2,18,13,3,'#f2e3bb');T('BANGO',0,5,5.5,'#7a2a1a');break;
+  case 'can': case 'canMilk': { // SARDEN / SKM: kaleng silinder + pita label
+   const band=it.sh==='can'?'#2a7ab0':'#e8b93b';
+   rr(-13,-15,26,36,4,'#c8ccd2');rr(-13,-15,26,7,4,'#aab0b8');rr(-13,14,26,7,4,'#aab0b8');
+   rr(-13,-6,26,17,2,band);T(it.sh==='can'?'SARDEN':'SKM',0,3,6.5,it.sh==='can'?'#fff':'#7a4a00');break;}
+  case 'choco': // BENG-BENG: cokelat batangan bungkus cokelat-emas, ujung sobek + potongan cokelat
+   rr(-19,-9,38,20,4,'#7a3b12');rr(-19,-9,38,8,4,'#e8b93b');
+   rr(6,-6,11,14,2,'#4a2410');ctx.strokeStyle='#2a1408';ctx.lineWidth=1;ctx.strokeRect(8,-4,7,10);
+   T('BENG-BENG',-4,4,5.5);break;
+  default: // cadangan (seharusnya tidak terpakai: semua item punya sh)
+   rr(-18,-15,36,34,4,it.c);T(it.t,0,3,7);
+ }
+ if(it.priceCheck){rr(-22,-24,44,46,6,'rgba(230,40,40,0.22)');txt('❓',0,-14,14,'#fff','center',true);}
  ctx.restore();
 }
 function drawHUD(){
  rr(0,0,W,56,0,'#22314d');
- txt('📅 Hari '+G.day+(G.cfg.promo?' 🎉 PROMO':''),10,17,13,'#ffd76a','left',true);
- txt('🎯 '+G.coins+' / '+G.cfg.target+' koin',10,40,12,'#cfe3ff','left');
+ txt('📅 '+t('hud_day')+' '+G.day+(G.cfg.promo?' 🎉 '+t('promo'):''),10,17,13,'#ffd76a','left',true);
+ txt('🎯 '+G.coins+' / '+G.cfg.target,10,40,12,'#cfe3ff','left');
  let hx=300;for(let i=0;i<3;i++)txt(i<G.hearts?'❤️':'🖤',hx+i*24,18,15,'#fff','center');
  txt('🪙 '+S.coins,352,40,13,'#ffd76a','left',true);
- if(G.combo>=2){rr(160,30,100,22,11,'#f07d18');txt('🔥 COMBO x'+G.combo,210,41,13,'#fff','center',true);}
+ if(G.combo>=2){rr(160,30,100,22,11,'#f07d18');txt('🔥 '+t('combo')+' x'+G.combo,210,41,13,'#fff','center',true);}
  btn(382,4,34,24,S.sound?'🔊':'🔇','sound',{color:'#3a4f75',size:13});
 }
 function drawPlay(){
  drawStore(G.cfg.area);
+ // meter stok rak + label rak kosong
+ rr(8,178,86,12,6,'rgba(0,0,0,0.35)');rr(10,180,82*clamp(G.shelfStock,0,100)/100,8,4,G.shelfStock<=0?'#e23b3b':G.shelfStock<40?'#f5a623':'#3fbf72');
+ txt(t('stock_lbl'),100,184,9,'rgba(255,255,255,0.95)','left',true);
+ if(G.shelfStock<=0)txt('🈳 '+t('shelf_empty'),175,232,13,'#e23b3b','center',true);
+ // tumpahan di lantai (bisa di-tap pemain bila tak ada CS)
+ if(G.spill){const sp=G.spill;ctx.fillStyle='rgba(140,210,245,0.75)';ctx.beginPath();ctx.ellipse(sp.x,sp.y,26,8,0,0,7);ctx.fill();
+   ctx.fillStyle='rgba(190,235,255,0.8)';ctx.beginPath();ctx.ellipse(sp.x-8,sp.y-2,9,3,0,0,7);ctx.fill();txt('💧',sp.x,sp.y-14,12,'#fff','center');}
  // pelanggan (gambar dari yang jauh dulu)
  const sorted=[...G.queue].sort((a,b)=>a.y-b.y);
  for(const c of sorted){
-   drawPerson(c.x,c.y,c.scale,c.skin,c.shirt,c.mood,(c.state==='queue'||c.state==='register')?c.patience:undefined,true);
+   drawPerson(c.x,c.y,c.scale,c.skin,c.shirt,(c.state==='queue'||c.state==='register')?moodStage(c):0,c.seed);
    if(c.state==='queue'||c.state==='register')txt(c.name,c.x,c.y+52*c.scale,10,'rgba(255,255,255,0.9)','center');
  }
  // balon kesabaran digambar terakhir biar selalu terbaca
  for(const c of sorted)if(c.state==='queue'||c.state==='register')drawBalloon(c);
- // NPC stocker bawa dus di lorong
- if(G.stocker){const st=G.stocker;drawPerson(st.x,st.y,0.78,st.skin,'#3fbf72',1,undefined,false);
+ // NPC stocker bawa dus di lorong (staff restock: seragam + topi)
+ if(G.stocker){const st=G.stocker;drawPerson(st.x,st.y,0.78,st.skin,S.staff.restock?'#2a6ad4':'#3fbf72',0,1);
    rr(st.x-11,st.y+8,22,16,2,'#c98f52');rr(st.x-11,st.y+14,22,3,1,'#a9743a');}
+ // Cleaning Service: jalan ke tumpahan bawa pel
+ if(S.staff.cleaning){const cs=G.cs;drawPerson(cs.x,cs.y,0.8,'#e0aa72','#f5a623',0,2);
+   ctx.strokeStyle='#7a5a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cs.x+12,cs.y+6);ctx.lineTo(cs.x+20,cs.y+26);ctx.stroke();
+   rr(cs.x+15,cs.y+24,11,8,2,'#8a97a5');}
+ // Manager: berdiri dekat pintu, sesekali angkat megafon
+ if(S.staff.manager){drawPerson(392,206,0.8,'#c98a54','#2b2f3a',0,3);txt('📣',392,168,13,'#222','center');}
  // keranjang belanja di tangan pelanggan yg lagi browsing/antri
  for(const c of sorted){if(c.state==='browse'||c.state==='queue'||c.state==='toqueue'){
    const bx=c.x+17*c.scale,by=c.y+24*c.scale;rr(bx-9*c.scale,by,18*c.scale,13*c.scale,2,'#e2543e');
@@ -545,65 +1163,71 @@ function drawPlay(){
  const items=beltItems();
  const bScale=G.kid?(items.length>4?1.0:1.25):1, bSpace=items.length>4?56:64, bX0=items.length>4?44:52;
  items.forEach((it,i)=>{it.x=bX0+i*bSpace;it.y=458;it.s=bScale;drawItem(it,it.x,it.y,bScale);});
+ // Scanner Lv>=2: gerbang laser di atas belt
+ if(upgLvl('scanner')>=2){const gw=items.length>4?300:280;
+   ctx.strokeStyle='#546a7a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(24,486);ctx.lineTo(24,428);ctx.lineTo(24+gw,428);ctx.lineTo(24+gw,486);ctx.stroke();
+   ctx.strokeStyle='rgba(226,59,59,0.75)';ctx.lineWidth=2;const lo=428+((performance.now()/9)%52);
+   ctx.beginPath();ctx.moveTo(26,lo);ctx.lineTo(22+gw,lo);ctx.stroke();
+   txt('📷',24+gw/2,420,11,'#fff','center');}
  // barang yg lagi meluncur ke kantong
  const c=activeCust();
  if(c)for(const it of c.items)if(it.anim>0&&it.anim<1)drawItem(it,it.x,it.y,it.s||1);
  // panel bawah: struk + info
  rr(0,492,W,148,0,'#f7f3e8');
- txt('🧾 STRUK',12,508,13,'#5a4632','left',true);
+ txt('🧾 '+t('receipt'),12,508,13,'#5a4632','left',true);
  const total=G.receipt.reduce((s,i)=>s+i.p,0);
- txt('Total: '+rp(total),408,508,13,'#5a4632','right',true);
- G.receipt.slice(G.kid?-2:-3).forEach((it,i)=>{txt('• '+it.n+' — '+rp(it.p),12,528+i*17,12,'#7a6a52','left');});
+ txt(t('total')+': '+rp(total),408,508,13,'#5a4632','right',true);
+ G.receipt.slice(G.kid?-2:-3).forEach((it,i)=>{txt('• '+itemName(it)+' — '+rp(it.p),12,528+i*17,12,'#7a6a52','left');});
  // Mode Anak: total berjalan dibangun langkah demi langkah, angka besar ramah anak
  if(G.kid&&G.receipt.length>=2){const tot=G.receipt.reduce((s,i)=>s+i.p,0),last=G.receipt[G.receipt.length-1].p;
    txt(rp(tot-last)+' + '+rp(last)+' = '+rp(tot),12,568,14,'#2a9d4f','left',true);}
- else if(G.kid&&G.receipt.length===1){txt('Total sementara: '+rp(G.receipt[0].p),12,568,14,'#2a9d4f','left',true);}
- if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt('Semua barang ter-scan ✔',12,528,12,'#2a9d4f','left');
- if(!c)txt(G.spawned>=G.cfg.customers?'Pelanggan terakhir selesai…':'Menunggu pelanggan… 🚶',12,528,13,'#7a6a52','left');
- txt('👥 Terlayani: '+G.served+'/'+G.cfg.customers,12,592,13,'#5a4632','left',true);
- txt('⭐ Hati: '+'❤️'.repeat(Math.max(0,G.hearts)),12,616,12,'#5a4632','left');
- btn(322,588,88,36,'🏠 Lobi','lobby',{color:'#546a7a',size:12});
- if(G.scanCd>0){rr(250,580,150,10,5,'#ddd');rr(250,580,150*(1-G.scanCd/scanCooldown()),10,5,'#2a9d4f');txt('scanner…',325,572,10,'#7a6a52','center');}
+ else if(G.kid&&G.receipt.length===1){txt(t('kid_temp_total',{v:rp(G.receipt[0].p)}),12,568,14,'#2a9d4f','left',true);}
+ if(items.length===0&&c&&!G.changeOpts&&!G.changeGuide&&!G.quiz)txt(t('all_scanned'),12,528,12,'#2a9d4f','left');
+ if(!c)txt(G.spawned>=G.cfg.customers?t('last_done'):t('waiting'),12,528,13,'#7a6a52','left');
+ txt('👥 '+t('served_lbl')+': '+G.served+'/'+G.cfg.customers,12,592,13,'#5a4632','left',true);
+ txt('⭐ '+t('hearts_lbl')+': '+'❤️'.repeat(Math.max(0,G.hearts)),12,616,12,'#5a4632','left');
+ btn(322,588,88,36,'🏠 '+t('lobby_btn'),'lobby',{color:'#546a7a',size:12});
+ if(G.scanCd>0){rr(250,580,150,10,5,'#ddd');rr(250,580,150*(1-G.scanCd/scanCooldown()),10,5,'#2a9d4f');txt(t('scanner_wait'),325,572,10,'#7a6a52','center');}
  // partikel koin & floater
  for(const p of G.particles){if(p.star){txt('⭐',p.x,p.y,13,'#f5a623','center');}else{ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();txt('🪙',p.x,p.y,10,'#b8860b','center');}}
  for(const f of G.floaters)txt(f.text,f.x,f.y,f.big?20:14,f.color,'center',true);
  // overlay kembalian
  if(G.changeOpts){
    rr(30,180,360,190,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#2a9d4f';ctx.lineWidth=3;ctx.stroke();
-   txt('💵 Bayar pakai uang besar!',210,208,17,'#22314d','center',true);
-   txt('Total '+rp(G.changeOpts.cust.total)+' — dibayar '+rp(G.changeOpts.cust.bill/100),210,234,14,'#5a4632','center');
-   txt('Kembaliannya berapa?',210,258,14,'#5a4632','center',true);
+   txt(t('change_big_title'),210,208,17,'#22314d','center',true);
+   txt(t('change_paid',{total:rp(G.changeOpts.cust.total),bill:rp(G.changeOpts.cust.bill/100)}),210,234,14,'#5a4632','center');
+   txt(t('change_q'),210,258,14,'#5a4632','center',true);
    G.changeOpts.opts.forEach((v,i)=>btn(60+i*106,286,96,52,rp(v),'change',{color:'#2a6ad4',size:13,arg:v}));
-   txt('salah pilih cuma mengurangi kesabaran kok 🙂',210,352,11,'#7a6a52','center');
+   txt(t('change_note'),210,352,11,'#7a6a52','center');
  }
  // overlay kuis Mode Anak (HITUNG BARANG / BELAJAR TAMBAH)
  if(G.quiz){
    const q=G.quiz;
    rr(30,168,360,196,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#f07d18';ctx.lineWidth=3;ctx.stroke();
    if(q.type==='count'){
-     txt('🧺 Ada berapa barang?',210,198,19,'#22314d','center',true);
-     txt('Hitung barang '+q.cust.name+' di belt ya!',210,226,13,'#5a4632','center');
+     txt(t('quiz_count_q'),210,198,19,'#22314d','center',true);
+     txt(t('quiz_count_sub',{name:q.cust.name}),210,226,13,'#5a4632','center');
      q.opts.forEach((v,i)=>btn(60+i*106,252,96,58,String(v),'quiz',{color:'#f07d18',size:24,arg:v}));
    }else{
-     txt('🧮 Belajar Tambah!',210,198,19,'#22314d','center',true);
+     txt(t('quiz_add_title'),210,198,19,'#22314d','center',true);
      txt(rp(q.cust.items[0].p)+' + '+rp(q.cust.items[1].p)+' = ?',210,228,17,'#5a4632','center',true);
      q.opts.forEach((v,i)=>btn(48+i*112,252,104,58,rp(v),'quiz',{color:'#2a6ad4',size:13,arg:v}));
    }
-   txt('Tidak apa-apa kalau salah, coba lagi ya 😊',210,336,11,'#7a6a52','center');
+   txt(t('quiz_gentle'),210,336,11,'#7a6a52','center');
  }
  // overlay KEMBALIAN MUDAH (Mode Anak): tap koin sampai pas
  if(G.changeGuide){
    const g=G.changeGuide;
    rr(30,160,360,232,14,'rgba(255,255,255,0.97)');ctx.strokeStyle='#2a9d4f';ctx.lineWidth=3;ctx.stroke();
-   txt('💵 Kembalian Mudah!',210,186,18,'#22314d','center',true);
-   txt(g.cust.name+' bayar '+rp(g.cust.bill/100)+' • total '+rp(g.cust.total),210,212,13,'#5a4632','center');
-   txt('Kembalian: '+rp(g.target),210,238,17,'#2a9d4f','center',true);
+   txt(t('change_easy_title'),210,186,18,'#22314d','center',true);
+   txt(t('change_paid_kid',{name:g.cust.name,bill:rp(g.cust.bill/100),total:rp(g.cust.total)}),210,212,13,'#5a4632','center');
+   txt(t('change_target',{v:rp(g.target)}),210,238,17,'#2a9d4f','center',true);
    rr(70,254,280,14,7,'#e3ddcc');rr(70,254,280*clamp(g.sum/g.target,0,1),14,7,'#3fbf72');
-   txt('Sudah terkumpul: '+rp(g.sum),210,286,15,'#22314d','center',true);
+   txt(t('change_collected',{v:rp(g.sum)}),210,286,15,'#22314d','center',true);
    btn(48,302,100,52,'🪙 1.000','coin',{color:'#e8a00c',size:15,arg:10});
    btn(160,302,100,52,'🪙 2.000','coin',{color:'#e8a00c',size:15,arg:20});
    btn(272,302,100,52,'🪙 5.000','coin',{color:'#e8a00c',size:15,arg:50});
-   btn(160,362,100,24,'↩️ Ulangi','coin',{color:'#546a7a',size:11,arg:-1});
+   btn(160,362,100,24,t('redo'),'coin',{color:'#546a7a',size:11,arg:-1});
  }
  drawHUD();
 }
@@ -614,172 +1238,320 @@ function panel(x,y,w,h){rr(x,y,w,h,16,'rgba(255,255,255,0.96)');ctx.strokeStyle=
 function topBar(title){
  rr(0,0,W,56,0,'#22314d');txt(title,14,28,19,'#fff','left',true);
  txt('🪙 '+S.coins,406,28,15,'#ffd76a','right',true);
- btn(352,64,58,30,'⬅ Lobi','lobby',{color:'#546a7a',size:12});
+ btn(340,64,70,30,'⬅ '+t('lobby_btn'),'lobby',{color:'#546a7a',size:11});
 }
 function drawLobby(){
- const areaIdx=Math.min(2,Math.floor((selDay-1)/10));
+ const areaIdx=Math.min(4,Math.floor((selDay-1)/12));
  drawStore(areaIdx);
  rr(0,0,W,56,0,'#22314d');
- txt('🏪 KASIR NUSANTARA',210,20,20,'#ffd76a','center',true);
- txt('Jadilah kasir tercepat & teramah se-Indonesia!',210,42,11,'#cfe3ff','center');
+ txt('🏪 KASIR NUSANTARA',196,20,19,'#ffd76a','center',true);
+ txt(S.lang==='EN'?'Be the fastest & friendliest cashier!':'Jadilah kasir tercepat & teramah se-Indonesia!',196,42,11,'#cfe3ff','center');
+ btn(352,8,60,30,'🌐 '+S.lang,'lang',{color:'#3a4f75',size:12});
+ // lencana VIP
+ rr(318,40,94,14,7,'#8a6d1a');txt('👑 VIP '+vipLevel(),365,47,9,'#ffd76a','center',true);
  panel(46,120,328,152);
- txt('Halo, '+S.name+'! 👋',210,142,16,'#22314d','center',true);
- txt('⭐ Total bintang: '+S.totalStars+' / 90',210,166,13,'#5a4632','center');
+ drawAvatarFace(86,146,17,S.avatar==='photo'?'photo':S.avatar);
+ txt(t('hello')+', '+S.name+'! 👋',222,142,15,'#22314d','center',true);
+ if(S.title)txt('🏅 '+t('title_'+S.title),222,160,11,'#9b59d0','center',true);
+ txt('⭐ '+t('total_stars')+': '+S.totalStars+' / 180',210,180,13,'#5a4632','center');
  const dc=dayConfig(selDay);
- txt(AREAS[areaIdx].name+' • '+dc.customers+' pelanggan • target '+dc.target+' koin',210,188,12,'#5a4632','center');
- if(dc.promo)txt('🎉 HARI PROMO: ramai, tip besar!',210,208,12,'#e2543e','center',true);
- btn(88,224,244,44,'▶ MAIN — HARI '+selDay,'play',{color:'#2a9d4f',size:17});
+ const locked=!areaUnlocked(dc.area);
+ txt(t('day_info',{area:t('area_'+dc.area),cust:dc.customers,target:dc.target}),210,200,12,'#5a4632','center');
+ if(locked)txt(t('area_locked',{area:t('area_'+dc.area)}),210,218,10,'#c0392b','center',true);
+ else if(dc.promo)txt(t('promo_line'),210,218,12,'#e2543e','center',true);
+ btn(88,224,244,44,locked?t('buy_in_shop'):'▶ '+t('play')+' — '+t('hud_day').toUpperCase()+' '+selDay,'play',{color:locked?'#c0392b':'#2a9d4f',size:locked?14:17});
  // pilih hari (putar ulang hari yg sudah terbuka)
  btn(46,282,44,36,'◀','dayprev',{color:'#546a7a'});
  btn(330,282,44,36,'▶','daynext',{color:'#546a7a',dis:selDay>=S.day});
- txt('Pilih hari: '+selDay+' / '+S.day,210,300,13,'#22314d','center',true);
- btn(46,332,158,42,'🛒 Toko & Upgrade','shop',{color:'#2a6ad4',size:14});
- btn(216,332,158,42,'👤 Profil','profile',{color:'#9b59d0',size:14});
- btn(46,386,158,42,'🎯 Misi','missions',{color:'#f07d18',size:14});
- btn(216,386,158,42,'📖 Cara Main','howto',{color:'#546a7a',size:14});
+ txt(t('choose_day',{sel:selDay,max:S.day}),210,300,13,'#22314d','center',true);
+ btn(46,332,158,42,t('shop_btn'),'shop',{color:'#2a6ad4',size:14});
+ btn(216,332,158,42,t('profile_btn'),'profile',{color:'#9b59d0',size:14});
+ btn(46,386,158,42,t('missions_btn'),'missions',{color:'#f07d18',size:14});
+ btn(216,386,158,42,t('howto_btn'),'howto',{color:'#546a7a',size:14});
  const today=new Date().toDateString();
- if(S.lastBonus!==today)btn(46,440,328,42,'🎁 Bonus Harian: +250 koin!','bonus',{color:'#e8a00c',size:15});
- else txt('🎁 Bonus harian sudah diambil hari ini',210,462,12,'#22314d','center');
- btn(46,494,158,38,'💾 Kode Save','savecode',{color:'#546a7a',size:13});
- btn(216,494,158,38,S.sound?'🔊 Suara: Nyala':'🔇 Suara: Mati','sound',{color:'#546a7a',size:13});
- btn(46,540,328,38,S.kidMode?'🧒 Mode Anak: NYALA 🎉':'🧒 Mode Anak: Mati','kidmode',{color:S.kidMode?'#2a9d4f':'#546a7a',size:14});
- txt('v1.2 • santai tapi seru 😄',210,600,11,'rgba(255,255,255,0.85)','center');
+ if(S.lastBonus!==today)btn(46,440,328,42,t('bonus_daily'),'bonus',{color:'#e8a00c',size:15});
+ else txt(t('bonus_taken_lbl'),210,462,12,'#22314d','center');
+ btn(46,494,104,38,t('savecode_btn'),'savecode',{color:'#546a7a',size:11});
+ btn(158,494,124,38,S.sound?t('sound_on'):t('sound_off'),'sound',{color:'#546a7a',size:11});
+ btn(290,494,124,38,S.music?t('music_on'):t('music_off'),'music',{color:'#546a7a',size:11});
+ btn(46,540,328,38,S.kidMode?t('kid_btn_on'):t('kid_btn_off'),'kidmode',{color:S.kidMode?'#2a9d4f':'#546a7a',size:14});
+ txt(t('footer'),210,600,11,'rgba(255,255,255,0.85)','center');
 }
+/* Preview kecil: menggambar desain ASLINYA (bukan titik warna) */
+function drawSkinPreview(x,y,skinId){ // x,y = pojok kiri-atas kotak 44x52
+ rr(x,y,44,52,8,'#e8eef4');drawCashierFigure(x+22,y+33,0.5,skinId);
+}
+function drawThemePreview(x,y,thId){
+ rr(x,y,56,40,6,'#dfe9f2');
+ const wall={modern:'#a9cdec',tradisional:'#eccfa3',segar:'#cdeecb',retro:'#f0c8d8'}[thId];
+ rr(x+2,y+2,52,15,4,wall);rr(x+2,y+24,52,14,4,thId==='retro'?'#d8cfc0':'#c99f66');
+ if(thId==='retro'){ctx.fillStyle='rgba(122,58,44,0.6)';for(let i=0;i<4;i++)ctx.fillRect(x+4+i*13,y+24+(i%2)*7,11,7);}
+ if(thId==='tradisional'){ctx.strokeStyle='rgba(146,102,44,0.6)';ctx.lineWidth=1;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x+6+i*13,y+3);ctx.lineTo(x+6+i*13,y+16);ctx.stroke();}}
+ if(thId==='segar'){for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#3fbf72':'#f7f3e8';ctx.beginPath();ctx.arc(x+9+i*13,y+17,6,0,Math.PI);ctx.fill();}}
+ if(thId==='tradisional'){rr(x+24,y+20,10,12,2,'#a9743a');rr(x+4,y+22,12,10,2,'#b56545');}
+ else if(thId==='segar'){rr(x+4,y+20,14,11,2,'#c98f52');ctx.fillStyle='#e23b3b';ctx.beginPath();ctx.arc(x+8,y+20,3,0,7);ctx.arc(x+14,y+20,3,0,7);ctx.fill();}
+ else if(thId==='retro'){ctx.fillStyle='#c0392b';ctx.beginPath();ctx.arc(x+46,y+9,6,0,7);ctx.fill();txt('★',x+46,y+10,8,'#fff','center');}
+ else{rr(x+6,y+19,20,12,2,'#d7e1ea');rr(x+8,y+21,16,4,1,'#e23b3b');rr(x+8,y+26,16,4,1,'#35a7e8');rr(x+32,y+21,16,14,2,'#bfe6f5');}
+}
+function drawExpPreview(x,y,lv){ // mini toko: makin luas per level ekspansi
+ rr(x,y,64,48,6,'#a9cdec');rr(x,y+26,64,22,6,'#c99f66');
+ rr(x+4,y+14,34+(lv>=1?10:0),9,2,'#d7e1ea');rr(x+4,y+14,34,3,1,'#e23b3b');
+ if(lv>=1)rr(x+4,y+25,26,8,2,'#a9743a');
+ if(lv>=2){rr(x+46,y+4,14,18,2,'#dfe9f2');rr(x+48,y+6,10,12,1,'rgba(160,220,250,0.8)');}
+ rr(x+4,y+38,56,8,2,'#546a7a');if(lv>=3)rr(x+34,y+30,26,9,2,'#2e3440');
+}
+function drawStaffPreview(x,y,empId){
+ rr(x,y,44,52,8,'#e8eef4');
+ const look={restock:['#e0aa72','#2a6ad4'],cleaning:['#e0aa72','#f5a623'],kasir2:['#f2c79b','#2a6ad4'],manager:['#c98a54','#2b2f3a']}[empId];
+ drawPerson(x+22,y+30,0.52,look[0],look[1],0,5);
+ txt(empId==='restock'?'📦':empId==='cleaning'?'🧹':empId==='kasir2'?'🧾':'📣',x+36,y+12,11,'#222','center');
+}
+function wrapTxt(s,n){const words=s.split(' ');const lines=[];let cur='';
+ for(const w of words){if((cur+' '+w).trim().length>n){lines.push(cur.trim());cur=w;}else cur+=' '+w;}
+ if(cur.trim())lines.push(cur.trim());return lines;}
 function drawShop(tab){
- topBar('🛒 Toko & Upgrade');
- btn(20,104,120,34,'⚙️ Upgrade','tab_upg',{color:tab==='upg'?'#2a6ad4':'#8fa3b8',size:13});
- btn(150,104,120,34,'🎨 Skin','tab_skin',{color:tab==='skin'?'#2a6ad4':'#8fa3b8',size:13});
- btn(280,104,120,34,'🎰 Gacha','tab_gacha',{color:tab==='gacha'?'#2a6ad4':'#8fa3b8',size:13});
+ topBar(t('shop_title'));
+ const tabs=[['upg',t('tab_upg')],['skin',t('tab_skin')],['expand',t('tab_expand')],['staff',t('tab_staff')],['gacha',t('tab_gacha')]];
+ tabs.forEach((tb,i)=>btn(8+i*82,104,76,32,tb[1],'tab_'+tb[0],{color:tab===tb[0]?'#2a6ad4':'#8fa3b8',size:10}));
+ // tinggi konten per tab -> batas scroll
+ const contentH=tab==='upg'?380:tab==='skin'?690:tab==='expand'?430:tab==='staff'?380:460;
+ scrollMax.shop=Math.max(0,contentH-488);clampScroll('shop');
+ const sc=scrollY.shop;
+ ctx.save();ctx.beginPath();ctx.rect(0,148,W,488);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:148,y1:636};
  let y=152;
  if(tab==='upg'){
    for(const u of UPGRADES){
      panel(16,y,388,74);
-     txt(u.icon+' '+u.name,28,y+20,15,'#22314d','left',true);
-     txt(u.desc,28,y+42,11,'#7a6a52','left');
+     txt(u.icon+' '+t('upg_'+u.id+'_n'),28,y+20,15,'#22314d','left',true);
+     txt(t('upg_'+u.id+'_d'),28,y+42,11,'#7a6a52','left');
      const lv=upgLvl(u.id);
      for(let i=0;i<u.max;i++)txt(i<lv?'●':'○',28+i*16,y+60,13,'#2a9d4f','left');
-     if(lv>=u.max)txt('MAKS ✔',392,y+38,13,'#2a9d4f','right',true);
-     else btn(292,y+18,100,38,u.cost[lv]+' 🪙','buy_upg',{color:S.coins>=u.cost[lv]?'#2a9d4f':'#9aa3ad',size:13,arg:u.id,dis:S.coins<u.cost[lv]});
+     if(lv>=u.max)txt(t('maxed'),392,y+38,13,'#2a9d4f','right',true);
+     else{const pr=priceOf(u.cost[lv]);btn(292,y+18,100,38,pr+' 🪙','buy_upg',{color:S.coins>=pr?'#2a9d4f':'#9aa3ad',size:13,arg:u.id,dis:S.coins<pr});}
      y+=84;
    }
-   txt('Upgrade berlaku permanen di semua hari.',210,y+8,11,'#5a4632','center');
+   txt(t('upg_note'),210,y+8,11,'#5a4632','center');
  }else if(tab==='skin'){
-   txt('Seragam Kasir',20,y,15,'#22314d','left',true);y+=24;
+   txt(t('skin_section'),20,y,15,'#22314d','left',true);y+=24;
    for(const k of CASHIER_SKINS){
-     panel(16,y,388,52);rr(26,y+9,34,34,8,k.shirt);
-     txt(k.name,70,y+26,14,'#22314d','left',true);
-     if(S.cashierSkin===k.id)txt('Dipakai ✔',392,y+26,13,'#2a9d4f','right',true);
-     else if(S.cashierSkins.includes(k.id))btn(302,y+9,90,34,'Pakai','wear_cashier',{color:'#2a6ad4',size:13,arg:k.id});
-     else btn(282,y+9,110,34,k.price+' 🪙','buy_cashier',{color:S.coins>=k.price?'#2a9d4f':'#9aa3ad',size:13,arg:k.id,dis:S.coins<k.price});
-     y+=60;
+     panel(16,y,388,56);drawSkinPreview(24,y+2,k.id);
+     txt(t('skin_'+k.id),76,y+20,14,'#22314d','left',true);
+     txt('🪙 '+priceOf(k.price),76,y+40,11,'#7a6a52','left');
+     if(S.cashierSkin===k.id)txt(t('worn'),392,y+28,13,'#2a9d4f','right',true);
+     else if(S.cashierSkins.includes(k.id))btn(302,y+11,90,34,t('wear'),'wear_cashier',{color:'#2a6ad4',size:13,arg:k.id});
+     else{const pr=priceOf(k.price);btn(282,y+11,110,34,pr+' 🪙','buy_cashier',{color:S.coins>=pr?'#2a9d4f':'#9aa3ad',size:13,arg:k.id,dis:S.coins<pr});}
+     y+=64;
    }
-   y+=6;txt('Tema Toko',20,y,15,'#22314d','left',true);y+=24;
+   y+=6;txt(t('theme_section'),20,y,15,'#22314d','left',true);y+=24;
    for(const k of STORE_SKINS){
-     panel(16,y,388,52);if(k.wall)rr(26,y+9,34,34,8,k.wall);else txt('🏪',43,y+26,18,'#222','center');
-     txt(k.name,70,y+26,14,'#22314d','left',true);
-     if(S.storeSkin===k.id)txt('Dipakai ✔',392,y+26,13,'#2a9d4f','right',true);
-     else if(S.storeSkins.includes(k.id))btn(302,y+9,90,34,'Pakai','wear_store',{color:'#2a6ad4',size:13,arg:k.id});
-     else btn(282,y+9,110,34,k.price+' 🪙','buy_store',{color:S.coins>=k.price?'#2a9d4f':'#9aa3ad',size:13,arg:k.id,dis:S.coins<k.price});
-     y+=60;
+     panel(16,y,388,56);drawThemePreview(24,y+8,k.id);
+     txt(t('theme_'+k.id),90,y+20,14,'#22314d','left',true);
+     txt('🪙 '+priceOf(k.price),90,y+40,11,'#7a6a52','left');
+     if(S.storeSkin===k.id)txt(t('worn'),392,y+28,13,'#2a9d4f','right',true);
+     else if(S.storeSkins.includes(k.id))btn(302,y+11,90,34,t('wear'),'wear_store',{color:'#2a6ad4',size:13,arg:k.id});
+     else{const pr=priceOf(k.price);btn(282,y+11,110,34,pr+' 🪙','buy_store',{color:S.coins>=pr?'#2a9d4f':'#9aa3ad',size:13,arg:k.id,dis:S.coins<pr});}
+     y+=64;
+   }
+ }else if(tab==='expand'){
+   txt(t('exp_title'),20,y,16,'#22314d','left',true);y+=26;
+   EXPANSIONS.forEach((e,i)=>{
+     const lv=i+1,owned=(S.expansion||0)>=lv,isNext=(S.expansion||0)===i;
+     panel(16,y,388,118);drawExpPreview(24,y+10,lv);
+     txt(t('exp_next',{n:lv}),100,y+18,14,'#22314d','left',true);
+     wrapTxt(t('exp_'+lv+'_d'),44).slice(0,3).forEach((ln,j)=>txt(ln,100,y+36+j*13,10,'#7a6a52','left'));
+     if(owned)txt(t('exp_done'),100,y+92,12,'#2a9d4f','left',true);
+     else if(isNext){const pr=priceOf(e.price);btn(100,y+76,150,34,t('exp_buy')+' — '+pr+' 🪙','buy_exp',{color:S.coins>=pr?'#2a9d4f':'#9aa3ad',size:13,dis:S.coins<pr});}
+     else txt('🔒',100,y+92,13,'#9aa3ad','left');
+     y+=128;
+   });
+   txt(t('exp_note'),210,y+4,11,'#5a4632','center');
+ }else if(tab==='staff'){
+   for(const e of EMPLOYEES){
+     panel(16,y,388,74);drawStaffPreview(24,y+11,e.id);
+     txt(t('emp_'+e.id+'_n'),76,y+20,14,'#22314d','left',true);
+     wrapTxt(t('emp_'+e.id+'_d'),40).slice(0,2).forEach((ln,j)=>txt(ln,76,y+38+j*12,10,'#7a6a52','left'));
+     if(S.staff[e.id])txt(t('emp_hired'),392,y+38,12,'#2a9d4f','right',true);
+     else if(e.needExp&&(S.expansion||0)<e.needExp)txt(t('emp_need_exp'),392,y+38,10,'#c0392b','right',true);
+     else{const pr=priceOf(e.cost);btn(282,y+18,110,38,pr+' 🪙','buy_staff',{color:S.coins>=pr?'#2a9d4f':'#9aa3ad',size:13,arg:e.id,dis:S.coins<pr});}
+     y+=84;
    }
  }else{
    panel(36,170,348,240);
-   txt('🎰 Gacha Skin',210,206,20,'#22314d','center',true);
-   txt('100 koin per putaran.',210,236,13,'#5a4632','center');
-   txt('Hadiah: skin seragam / tema toko acak',210,260,12,'#5a4632','center');
-   txt('yang belum kamu punya. Kalau semua sudah',210,278,12,'#5a4632','center');
-   txt('punya, dapat kembali 50 koin.',210,296,12,'#5a4632','center');
-   btn(120,330,180,48,'PUTAR — 100 🪙','gacha',{color:S.coins>=100?'#e2543e':'#9aa3ad',size:16,dis:S.coins<100});
-   txt('Skin dimiliki: '+(S.cashierSkins.length+S.storeSkins.length)+' / '+(CASHIER_SKINS.length+STORE_SKINS.length),210,440,13,'#5a4632','center');
+   txt(t('gacha_title'),210,206,20,'#22314d','center',true);
+   txt(t('gacha_cost'),210,236,13,'#5a4632','center');
+   t('gacha_desc').split('|').forEach((ln,j)=>txt(ln,210,260+j*18,12,'#5a4632','center'));
+   btn(120,330,180,48,t('spin'),'gacha',{color:S.coins>=100?'#e2543e':'#9aa3ad',size:16,dis:S.coins<100});
+   txt(t('skins_owned',{a:S.cashierSkins.length+S.storeSkins.length,b:CASHIER_SKINS.length+STORE_SKINS.length}),210,440,13,'#5a4632','center');
+ }
+ ctx.restore();SCY=0;CLIPY=null;
+ // scrollbar + indikator gulir
+ if(scrollMax.shop>0){
+   const th2=Math.max(40,488*488/contentH),ty=152+(488-th2)*(sc/scrollMax.shop);
+   rr(410,152,6,480,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(sc<scrollMax.shop-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);
  }
 }
 let shopTab='upg';
+function lbRead(){ // papan peringkat: dedupe per nama (rekor terbaik) juga saat membaca save lama
+ let lb=[];try{lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');}catch(e){}
+ const best={};for(const e of lb){const b=best[e.name];if(!b||e.stars>b.stars||(e.stars===b.stars&&e.earned>b.earned))best[e.name]=e;}
+ return Object.values(best).sort((a,b)=>b.stars-a.stars||b.earned-a.earned).slice(0,10);
+}
 function drawProfile(){
- topBar('👤 Profil Kasir');
- panel(26,120,368,300);
- txt('Nama: '+S.name,46,152,17,'#22314d','left',true);
- btn(266,136,110,34,'✏️ Ganti Nama','rename',{color:'#2a6ad4',size:12});
+ topBar(t('prof_title'));
+ const lb=lbRead();
+ const contentH=560+Math.max(1,lb.length)*24+120;
+ scrollMax.profile=Math.max(0,contentH-520);clampScroll('profile');
+ const sc=scrollY.profile;
+ ctx.save();ctx.beginPath();ctx.rect(0,104,W,532);ctx.clip();ctx.translate(0,-sc);SCY=sc;CLIPY={y0:104,y1:636};
+ let y=112;
+ // kartu statistik + avatar berbingkai + gelar + VIP
+ panel(26,y,368,318);
+ drawAvatarFace(86,y+52,30,S.avatar==='photo'?'photo':S.avatar);
+ btn(46,y+92,84,26,t('av_change'),'avatar',{color:'#2a6ad4',size:10});
+ txt(t('name_lbl')+': '+S.name,128,y+38,15,'#22314d','left',true);
+ btn(272,y+22,104,32,t('rename'),'rename',{color:'#2a6ad4',size:11});
+ if(S.title)txt('🏅 '+t('title_'+S.title),132,y+62,12,'#9b59d0','left',true);
+ const vl=vipLevel(),vp=vipPoints();
+ txt('👑 VIP '+vl,132,y+84,13,'#8a6d1a','left',true);
+ if(vl<10){const nx=VIP_THRESH[vl];rr(210,y+76,150,12,6,'#e3ddcc');rr(210,y+76,150*clamp(vp/nx,0,1),12,6,'#f5b921');
+   txt(t('vip_next',{n:vl+1,a:vp,b:nx}),132,y+104,10,'#7a6a52','left');}
+ else txt(t('vip_max'),210,y+82,11,'#8a6d1a','left',true);
  const rows=[
-  ['Hari tertinggi',S.day+' / 30'],
-  ['Total bintang','⭐ '+S.totalStars+' / 90'],
-  ['Koin sekarang','🪙 '+S.coins],
-  ['Total koin diraih','🪙 '+S.stats.earned],
-  ['Pelanggan terlayani',S.stats.served+' orang'],
-  ['Pelanggan senang',S.stats.happy+' orang'],
-  ['Combo terbaik','x'+S.stats.bestCombo],
+  [t('st_day'),S.day+' / 60'],
+  [t('st_stars'),'⭐ '+S.totalStars+' / 180'],
+  [t('st_coins'),'🪙 '+S.coins],
+  [t('st_earned'),'🪙 '+S.stats.earned],
+  [t('st_served'),S.stats.served+' '+t('people_unit')],
+  [t('st_happy'),S.stats.happy+' '+t('people_unit')],
+  [t('st_combo'),'x'+S.stats.bestCombo],
  ];
- rows.forEach((r,i)=>{txt(r[0],46,192+i*30,14,'#5a4632','left');txt(r[1],374,192+i*30,14,'#22314d','right',true);});
- txt('🏆 Papan Peringkat Lokal',210,452,15,'#22314d','center',true);
- const lb=JSON.parse(localStorage.getItem('KASIR_LB')||'[]');
- if(lb.length===0)txt('Belum ada catatan. Selesaikan 1 hari dulu!',210,480,12,'#7a6a52','center');
- lb.slice(0,5).forEach((e,i)=>txt((i+1)+'. '+e.name+' — ⭐'+e.stars+' • 🪙'+e.earned,210,478+i*22,13,'#5a4632','center'));
- btn(46,592-92,158,38,'📤 Ekspor Save','export',{color:'#546a7a',size:13});
- btn(216,500,158,38,'📥 Impor Save','import',{color:'#546a7a',size:13});
+ rows.forEach((r,i)=>{txt(r[0],46,y+140+i*26,13,'#5a4632','left');txt(r[1],374,y+140+i*26,13,'#22314d','right',true);});
+ y+=330;
+ // kartu papan peringkat SENDIRI (terang, terbaca) — tombol ekspor/impor DI BAWAHNYA, tidak menimpa
+ const lbH=44+Math.max(1,lb.length)*24+10;
+ panel(26,y,368,lbH);
+ txt(t('lb_title'),210,y+24,15,'#22314d','center',true);
+ if(lb.length===0)txt(t('lb_empty'),210,y+52,12,'#7a6a52','center');
+ lb.forEach((e,i)=>{const ey=y+52+i*24;
+   if(e.name===S.name&&S.title)txt((i+1)+'. '+e.name+' 🏅'+t('title_'+S.title),46,ey,12,'#5a4632','left');
+   else txt((i+1)+'. '+e.name,46,ey,12,'#5a4632','left');
+   txt('⭐'+e.stars+' • 🪙'+e.earned,374,ey,12,'#22314d','right',true);});
+ y+=lbH+14;
+ btn(46,y,158,38,t('export_btn'),'export',{color:'#546a7a',size:12});
+ btn(216,y,158,38,t('import_btn'),'import',{color:'#546a7a',size:12});
+ ctx.restore();SCY=0;CLIPY=null;
+ if(scrollMax.profile>0){const th2=Math.max(40,520*520/contentH),ty=108+(520-th2)*(sc/scrollMax.profile);
+   rr(410,108,6,520,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(sc<scrollMax.profile-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);}
+}
+function drawAvatar(){
+ topBar(t('av_title'));
+ btn(20,64,90,30,t('av_back'),'profile',{color:'#546a7a',size:11});
+ const contentH=960;
+ scrollMax.avatar=Math.max(0,contentH-520);clampScroll('avatar');
+ const scA=scrollY.avatar;
+ ctx.save();ctx.beginPath();ctx.rect(0,104,W,532);ctx.clip();ctx.translate(0,-scA);SCY=scA;CLIPY={y0:104,y1:636};
+ let y=112;
+ txt(t('av_title'),20,y,15,'#22314d','left',true);y+=14;
+ // grid avatar gambar: terkunci = siluet + syarat skin
+ AVATARS.forEach((av,i)=>{
+   const gx=26+(i%4)*96,gy=y+Math.floor(i/4)*96;
+   const locked=av.skin&&!S.cashierSkins.includes(av.skin);
+   panel(gx,gy,88,88);
+   if(locked){ctx.save();ctx.globalAlpha=0.25;drawAvatarFace(gx+44,gy+34,24,av.id,'struk');ctx.restore();
+     txt('🔒',gx+44,gy+34,16,'#546a7a','center');
+     wrapTxt(t('av_locked',{skin:t('skin_'+av.skin)}),15).slice(0,2).forEach((ln,j)=>txt(ln,gx+44,gy+66+j*11,8,'#c0392b','center'));}
+   else{drawAvatarFace(gx+44,gy+34,24,av.id,'struk');
+     if(S.avatar===av.id)txt('✔',gx+44,gy+70,13,'#2a9d4f','center',true);
+     regBtn(gx,gy,88,88,'pick_avatar',av.id);}
+ });
+ y+=Math.ceil(AVATARS.length/4)*96+8;
+ // foto sendiri
+ panel(26,y,368,64);
+ if(PHOTO){drawAvatarFace(58,y+32,22,'photo','struk');}
+ else txt('🖼️',58,y+32,22,'#222','center');
+ txt(t('av_upload'),92,y+24,14,'#22314d','left',true);
+ txt(t('av_photo_note'),92,y+44,9,'#7a6a52','left');
+ btn(282,y+15,100,34,t('av_upload').replace('🖼️ ',''),'upload_photo',{color:'#2a6ad4',size:11});
+ y+=76;
+ // bingkai (preview menggambar frame aslinya)
+ txt(t('frames_lbl'),20,y,15,'#22314d','left',true);y+=12;
+ FRAMES.forEach((f,i)=>{
+   const gx=26+(i%4)*96,gy=y+Math.floor(i/4)*86;
+   const locked=vipLevel()<f.vip;
+   panel(gx,gy,88,78);
+   drawAvatarFace(gx+44,gy+30,20,S.avatar==='photo'?'photo':S.avatar,f.id);
+   if(locked){txt('🔒 VIP '+f.vip,gx+44,gy+62,9,'#c0392b','center',true);}
+   else{txt(t('frame_'+f.id),gx+44,gy+62,9,'#22314d','center',true);
+     if(S.frame===f.id){ctx.strokeStyle='#2a9d4f';ctx.lineWidth=2;rr(gx,gy,88,78,16,'rgba(0,0,0,0)');ctx.stroke();}
+     regBtn(gx,gy,88,78,'pick_frame',f.id);}
+ });
+ y+=Math.ceil(FRAMES.length/4)*86+10;
+ // gelar
+ txt(t('gelar'),20,y,15,'#22314d','left',true);y+=10;
+ const owned=titlesOwned();
+ TITLES.forEach((tt,i)=>{
+   const gy=y+i*40,has=owned.includes(tt.id);
+   panel(26,gy,368,34);
+   txt((has?'🏅 ':'🔒 ')+t('title_'+tt.id),40,gy+17,13,has?'#22314d':'#9aa3ad','left',true);
+   if(has){if(S.title===tt.id)txt('✔',380,gy+17,13,'#2a9d4f','right',true);
+     else regBtn(26,gy,368,34,'pick_title',tt.id);}
+   else txt(t('title_'+tt.id+'_r'),380,gy+17,9,'#9aa3ad','right');
+ });
+ ctx.restore();SCY=0;CLIPY=null;
+ if(scrollMax.avatar>0){const th2=Math.max(40,520*520/contentH),ty=108+(520-th2)*(scA/scrollMax.avatar);
+   rr(410,108,6,520,3,'rgba(0,0,0,0.15)');rr(410,ty,6,th2,3,'rgba(34,49,77,0.55)');
+   if(scA<scrollMax.avatar-4)txt('▼',210,628,13,'rgba(34,49,77,0.75)','center',true);}
 }
 function drawMissions(){
- topBar('🎯 Misi');
+ topBar(t('missions_title'));
  let y=116;
  for(const m of MISSIONS){
    panel(16,y,388,66);
    const prog=Math.min(m.goal,S.stats[m.stat]||0);
-   txt(m.name,28,y+18,14,'#22314d','left',true);
-   txt('Hadiah: '+m.reward+' 🪙',28,y+40,11,'#7a6a52','left');
+   txt(t('mis_'+m.id),28,y+18,14,'#22314d','left',true);
+   txt(t('reward')+': '+m.reward+' 🪙',28,y+40,11,'#7a6a52','left');
    rr(150,y+32,130,10,5,'#ddd');rr(150,y+32,130*prog/m.goal,10,5,'#f07d18');
    txt(prog+'/'+m.goal,285,y+37,11,'#5a4632','left');
-   if(S.missionsClaimed[m.id])txt('✔ Diambil',392,y+24,12,'#2a9d4f','right',true);
-   else if(prog>=m.goal)btn(312,y+14,80,36,'Klaim','claim_mission',{color:'#2a9d4f',size:13,arg:m.id});
+   if(S.missionsClaimed[m.id])txt(t('claimed'),392,y+24,12,'#2a9d4f','right',true);
+   else if(prog>=m.goal)btn(312,y+14,80,36,t('claim'),'claim_mission',{color:'#2a9d4f',size:13,arg:m.id});
    y+=74;
  }
- txt('Misi selesai = koin gratis. Lumayan buat upgrade! 😄',210,y+10,11,'#5a4632','center');
+ txt(t('missions_note'),210,y+10,11,'#5a4632','center');
 }
 function drawDayEnd(){
  drawStore(G.cfg.area);
- rr(0,0,W,56,0,'#22314d');txt('🧾 HARI '+G.day+' SELESAI',210,28,18,'#ffd76a','center',true);
+ rr(0,0,W,56,0,'#22314d');txt(t('de_title',{d:G.day}),210,28,18,'#ffd76a','center',true);
  panel(46,110,328,300);
- txt(G.stars===3?'LUAR BIASA! 🌟':G.stars===2?'KERJA BAGUS! 👍':G.stars===1?'HARI SELESAI ✔':'YAH, HATI HABIS 💦',210,142,19,'#22314d','center',true);
+ txt(G.stars===3?t('de_great'):G.stars===2?t('de_good'):G.stars===1?t('de_done'):t('de_fail'),210,142,19,'#22314d','center',true);
  txt('⭐'.repeat(G.stars)+'☆'.repeat(3-G.stars),210,178,34,'#f5a623','center');
  const rows=[
-  ['Koin hari ini','🪙 '+G.coins],
-  ['Target hari','🪙 '+G.cfg.target+(G.coins>=G.cfg.target?' ✔':' (kurang '+(G.cfg.target-G.coins)+')')],
-  ['Pelanggan senang','😊 '+G.happy],
-  ['Pelanggan kabur','😡 '+G.angry],
-  ['Combo terbaik','🔥 x'+G.bestCombo],
+  [t('de_coins'),'🪙 '+G.coins],
+  [t('de_target'),'🪙 '+G.cfg.target+(G.coins>=G.cfg.target?' ✔':' ('+t('de_short',{n:G.cfg.target-G.coins})+')')],
+  [t('de_happy'),'😊 '+G.happy],
+  [t('de_left'),'😡 '+G.angry],
+  [t('de_combo'),'🔥 x'+G.bestCombo],
  ];
  rows.forEach((r,i)=>{txt(r[0],70,222+i*28,14,'#5a4632','left');txt(r[1],350,222+i*28,14,'#22314d','right',true);});
- if(G.stars>0&&G.day<30)btn(70,428,280,46,'▶ LANJUT HARI '+(G.day+1),'nextday',{color:'#2a9d4f',size:16});
- else if(G.stars===0)btn(70,428,280,46,'🔁 COBA LAGI','retry',{color:'#e2543e',size:16});
- if(G.stars>0&&G.day>=30)txt('🎉 TAMAT! Kamu kasir legendaris Nusantara!',210,448,14,'#2a9d4f','center',true);
- btn(70,486,130,40,'🔁 Ulangi','retry',{color:'#546a7a',size:14});
- btn(220,486,130,40,'🏠 Lobi','lobby',{color:'#546a7a',size:14});
+ if(G.stars>0&&G.day<60)btn(70,428,280,46,t('de_next',{d:G.day+1}),'nextday',{color:'#2a9d4f',size:16});
+ else if(G.stars===0)btn(70,428,280,46,t('de_retry'),'retry',{color:'#e2543e',size:16});
+ if(G.stars>0&&G.day>=60)txt(t('de_tamat'),210,448,14,'#2a9d4f','center',true);
+ btn(70,486,130,40,t('de_retry2'),'retry',{color:'#546a7a',size:14});
+ btn(220,486,130,40,'🏠 '+t('lobby_btn'),'lobby',{color:'#546a7a',size:14});
 }
 function drawHowTo(){
- topBar('📖 Cara Main');
+ topBar(t('howto_title'));
  panel(20,116,380,430);
- const lines=[
-  '1. Pelanggan datang & antri di kasir. 🚶',
-  '2. Barang mereka muncul di belt conveyor.',
-  '3. TAP tiap barang untuk scan. Bunyi: bip! 📷',
-  '4. Scan cepat beruntun = COMBO, tip makin besar! 🔥',
-  '5. Jaga kesabaran pelanggan (balon di kepala).',
-  '   Kalau habis, dia kabur & kamu kehilangan ❤️',
-  '6. Barang tanpa barcode? Tap 3x buat cek harga. ❓',
-  '7. Dibayar uang besar? Pilih kembalian yg benar. 💵',
-  '8. Kumpulkan koin, beli upgrade di Toko:',
-  '   scanner cepat, antrian nyaman, slot belt, dekorasi.',
-  '9. Selesaikan target koin tiap hari buat bintang ⭐',
-  '10. Tiap 5 hari ada HARI PROMO: ramai & tip besar!',
-  '🧒 MODE ANAK (tombol di lobi): tanpa pelanggan',
-  '   marah, sambil belajar hitung & tambah. 😊',
-  'Santaaai tapi seru. Selamat jadi kasir! 😄',
- ];
- lines.forEach((l,i)=>txt(l,36,142+i*26,13,'#5a4632','left'));
+ t('howto').split('|').forEach((l,i)=>txt(l,36,142+i*26,13,'#5a4632','left'));
 }
 
 /* ---------------- 7. INPUT ---------------- */
 function claimBonus(){
  const today=new Date().toDateString();
- if(S.lastBonus===today){showToast('Bonus hari ini sudah diambil 😄');return;}
- S.lastBonus=today;S.coins+=250;saveGame();sndCoin();showToast('Bonus harian +250 koin! 🎁');
+ if(S.lastBonus===today){showToast(t('toast_bonus_taken'));return;}
+ const amt=250+(vipLevel()-1)*25; // VIP: bonus harian lebih besar
+ S.lastBonus=today;S.coins+=amt;saveGame();sndCoin();showToast(t('toast_bonus',{n:amt}));
 }
 function doGacha(){
  if(S.coins<100)return;
@@ -787,62 +1559,120 @@ function doGacha(){
  for(const k of CASHIER_SKINS)if(!S.cashierSkins.includes(k.id))pool.push({type:'cashier',k});
  for(const k of STORE_SKINS)if(!S.storeSkins.includes(k.id))pool.push({type:'store',k});
  S.coins-=100;
- if(!pool.length){S.coins+=50;saveGame();showToast('Semua skin sudah punya! Kembali 50 🪙');return;}
+ if(!pool.length){S.coins+=50;saveGame();showToast(t('gacha_full'));return;}
  const win=pick(pool);
  if(win.type==='cashier'){S.cashierSkins.push(win.k.id);S.cashierSkin=win.k.id;}
  else{S.storeSkins.push(win.k.id);S.storeSkin=win.k.id;}
- saveGame();sndKaching();showToast('Dapat skin: '+win.k.name+'! 🎉');
+ saveGame();sndKaching();showToast(t('gacha_win',{name:t((win.type==='cashier'?'skin_':'theme_')+win.k.id)}));
 }
+/* Upload foto profil: crop tengah -> 160x160 JPEG, simpan HANYA di localStorage device ini.
+   Input file PERSISTEN di DOM (pola standar agar dialog file andal kebuka). */
+function pickPhoto(){try{const inp=document.getElementById('fotoInput');if(inp)inp.click();}catch(e){}}
+function onPhotoChosen(inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{const img=new Image();
+  img.onload=()=>{try{
+   const c2=document.createElement('canvas');c2.width=160;c2.height=160;const g=c2.getContext('2d');
+   const m=Math.min(img.width,img.height);
+   g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
+   PHOTO=c2.toDataURL('image/jpeg',0.85);
+   try{localStorage.setItem('KASIR_FOTO',PHOTO);}catch(e){}
+   photoImg=new Image();photoImg.src=PHOTO;
+   S.avatar='photo';saveGame();showToast(t('av_toast_photo'));
+  }catch(e){}};
+  img.src=rd.result;};
+ rd.readAsDataURL(f);
+ try{inp.value='';}catch(e){}
+}
+try{const fi=document.getElementById('fotoInput');if(fi&&fi.addEventListener)fi.addEventListener('change',()=>onPhotoChosen(fi));}catch(e){}
 function handleBtn(b){
  const id=b.id,arg=b.arg;
  switch(id){
   case 'sound':S.sound=!S.sound;saveGame();if(S.sound)sndPop();break;
-  case 'kidmode':S.kidMode=!S.kidMode;saveGame();if(S.kidMode){sndHappy();showToast('Mode Anak NYALA 🧒 belajar sambil main!');}else{sndPop();showToast('Mode Anak mati');}break;
+  case 'music':S.music=!S.music;saveGame();if(S.music)sndPop();break;
+  case 'lang':S.lang=S.lang==='EN'?'ID':'EN';saveGame();sndPop();break;
+  case 'kidmode':S.kidMode=!S.kidMode;saveGame();if(S.kidMode){sndHappy();showToast(t('toast_kid_on'));}else{sndPop();showToast(t('toast_kid_off'));}break;
   case 'quiz':answerQuiz(arg);break;
   case 'coin':tapCoin(arg);break;
   case 'lobby':screen='lobby';selDay=S.day;break;
   case 'play':startDay(selDay);break;
   case 'dayprev':selDay=Math.max(1,selDay-1);sndPop();break;
   case 'daynext':selDay=Math.min(S.day,selDay+1);sndPop();break;
-  case 'shop':screen='shop';break;
-  case 'profile':screen='profile';break;
+  case 'shop':screen='shop';scrollY.shop=0;break;
+  case 'profile':screen='profile';scrollY.profile=0;break;
+  case 'avatar':screen='avatar';scrollY.avatar=0;break;
   case 'missions':screen='missions';break;
   case 'howto':screen='howto';break;
   case 'bonus':claimBonus();break;
-  case 'savecode':case 'export':prompt('Salin kode save kamu (simpan baik-baik):',exportCode());break;
-  case 'import':{const c=prompt('Tempel kode save (KASIR1-...):');if(c)showToast(importCode(c)?'Save berhasil diimpor! ✔':'Kode tidak valid ❌');break;}
-  case 'rename':{const n=prompt('Nama kasir kamu:',S.name);if(n&&n.trim()){S.name=n.trim().slice(0,20);saveGame();}break;}
-  case 'tab_upg':shopTab='upg';break;
-  case 'tab_skin':shopTab='skin';break;
-  case 'tab_gacha':shopTab='gacha';break;
-  case 'buy_upg':{const u=UPGRADES.find(x=>x.id===arg);const lv=upgLvl(u.id);
-    if(lv<u.max&&S.coins>=u.cost[lv]){S.coins-=u.cost[lv];S.upg[u.id]=lv+1;saveGame();sndCoin();showToast(u.name+' naik ke Lv '+(lv+1)+'! ✔');}break;}
-  case 'buy_cashier':{const k=CASHIER_SKINS.find(x=>x.id===arg);if(S.coins>=k.price){S.coins-=k.price;S.cashierSkins.push(k.id);S.cashierSkin=k.id;saveGame();sndCoin();}break;}
+  case 'savecode':case 'export':prompt(t('prompt_save'),exportCode());break;
+  case 'import':{const c=prompt(t('prompt_import'));if(c)showToast(importCode(c)?t('toast_import_ok'):t('toast_import_bad'));break;}
+  case 'rename':{const n=prompt(t('prompt_name'),S.name);if(n&&n.trim()){S.name=n.trim().slice(0,20);saveGame();}break;}
+  case 'tab_upg':shopTab='upg';scrollY.shop=0;break;
+  case 'tab_skin':shopTab='skin';scrollY.shop=0;break;
+  case 'tab_gacha':shopTab='gacha';scrollY.shop=0;break;
+  case 'tab_expand':shopTab='expand';scrollY.shop=0;break;
+  case 'tab_staff':shopTab='staff';scrollY.shop=0;break;
+  case 'buy_upg':{const u=UPGRADES.find(x=>x.id===arg);const lv=upgLvl(u.id);const pr=priceOf(u.cost[lv]);
+    if(lv<u.max&&S.coins>=pr){S.coins-=pr;S.upg[u.id]=lv+1;saveGame();sndCoin();showToast(t('toast_upg',{name:t('upg_'+u.id+'_n'),lv:lv+1}));}break;}
+  case 'buy_cashier':{const k=CASHIER_SKINS.find(x=>x.id===arg);const pr=priceOf(k.price);if(S.coins>=pr){S.coins-=pr;S.cashierSkins.push(k.id);S.cashierSkin=k.id;saveGame();sndCoin();}break;}
   case 'wear_cashier':S.cashierSkin=arg;saveGame();sndPop();break;
-  case 'buy_store':{const k=STORE_SKINS.find(x=>x.id===arg);if(S.coins>=k.price){S.coins-=k.price;S.storeSkins.push(k.id);S.storeSkin=k.id;saveGame();sndCoin();}break;}
+  case 'buy_store':{const k=STORE_SKINS.find(x=>x.id===arg);const pr=priceOf(k.price);if(S.coins>=pr){S.coins-=pr;S.storeSkins.push(k.id);S.storeSkin=k.id;saveGame();sndCoin();}break;}
   case 'wear_store':S.storeSkin=arg;saveGame();sndPop();break;
+  case 'buy_exp':{if(buyExpansion()){sndJingle();showToast(t('exp_toast',{n:S.expansion})+' 🎉');}break;}
+  case 'buy_staff':{const e=EMPLOYEES.find(x=>x.id===arg);if(buyEmployee(arg)){sndKaching();showToast(t('emp_toast',{name:t('emp_'+arg+'_n')}));}break;}
+  case 'pick_avatar':S.avatar=arg;saveGame();sndPop();showToast(t('av_toast_set'));break;
+  case 'pick_frame':S.frame=arg;saveGame();sndPop();showToast(t('av_toast_set'));break;
+  case 'pick_title':S.title=arg;saveGame();sndPop();break;
+  case 'upload_photo':pickPhoto();break;
   case 'gacha':doGacha();break;
   case 'claim_mission':{const m=MISSIONS.find(x=>x.id===arg);
-    if(m&&!S.missionsClaimed[m.id]&&(S.stats[m.stat]||0)>=m.goal){S.missionsClaimed[m.id]=1;S.coins+=m.reward;saveGame();sndCoin();showToast('Misi selesai! +'+m.reward+' 🪙');}break;}
+    if(m&&!S.missionsClaimed[m.id]&&(S.stats[m.stat]||0)>=m.goal){S.missionsClaimed[m.id]=1;S.coins+=m.reward;saveGame();sndCoin();showToast(t('mission_claim_toast',{n:m.reward}));}break;}
   case 'change':chooseChange(arg);break;
-  case 'nextday':selDay=Math.min(30,G.day+1);startDay(selDay);break;
+  case 'nextday':selDay=Math.min(60,G.day+1);startDay(selDay);break;
   case 'retry':startDay(G.day);break;
  }
 }
-cv.addEventListener('pointerdown',e=>{
- ac();
- const r=cv.getBoundingClientRect();
- const x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+/* Input: tap vs drag dibedakan (>8px = drag scroll, tap dibatalkan) */
+let pDown=null;
+function evPos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+cv.addEventListener('pointerdown',e=>{ac();const p=evPos(e);pDown={x:p.x,y:p.y,lastY:p.y,moved:false};});
+cv.addEventListener('pointermove',e=>{
+ if(!pDown)return;const p=evPos(e);
+ if(Math.abs(p.y-pDown.y)>8)pDown.moved=true;
+ if(pDown.moved){scrollBy(-(p.y-pDown.lastY));}
+ pDown.lastY=p.y;
+});
+cv.addEventListener('pointerup',()=>{
+ if(!pDown)return;const{x,y,moved}=pDown;pDown=null;
+ if(moved)return; // drag selesai: bukan tap
+ tapAt(x,y);
+});
+cv.addEventListener('pointercancel',()=>{pDown=null;});
+cv.addEventListener('wheel',e=>{e.preventDefault();scrollBy(e.deltaY);},{passive:false});
+function tapAt(x,y){
  for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];
    if(!b.dis&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){handleBtn(b);return;}
  }
  if(screen==='play'&&G&&!G.over){
+   // tumpahan: tap 2x buat mengepel sendiri (bila tak ada Cleaning Service)
+   if(G.spill&&!S.staff.cleaning&&Math.hypot(x-G.spill.x,y-G.spill.y)<36){
+     G.spill.taps++;sndPop();
+     if(G.spill.taps>=2){addFloater(G.spill.x,G.spill.y-18,t('spill_clean'),'#2a9d4f');G.spill=null;}
+     return;
+   }
+   // rak kosong: tap rak 3x buat isi ulang manual (bila tak ada Staff Restock)
+   if(!S.staff.restock&&G.shelfStock<100&&y>182&&y<296&&x<345){
+     G.shelfTaps++;sndPop();addFloater(x,y-16,t('shelf_tap',{n:G.shelfTaps}),'#2a6ad4');
+     if(G.shelfTaps>=3){G.shelfStock=100;G.shelfTaps=0;sndCoin();}
+     return;
+   }
    const items=beltItems();
    for(let i=items.length-1;i>=0;i--){const it=items[i];const hs=30*(it.s||1)+5;
      if(Math.abs(x-it.x)<hs&&Math.abs(y-it.y)<hs){scanItem(it);return;}
    }
  }
-});
+}
 
 /* ---------------- 8. LOOP ---------------- */
 let lastT=performance.now();
@@ -851,12 +1681,14 @@ function frame(now){
  buttons=[];
  if(toast){toast.t-=dt;if(toast.t<=0)toast=null;}
  if(screen==='play')updatePlay(dt);
+ musicTick();
  ctx.setTransform(RS,0,0,RS,0,0);
  ctx.clearRect(0,0,W,H);
  if(screen==='lobby')drawLobby();
  else if(screen==='play')drawPlay();
  else if(screen==='shop')drawShop(shopTab);
  else if(screen==='profile')drawProfile();
+ else if(screen==='avatar')drawAvatar();
  else if(screen==='missions')drawMissions();
  else if(screen==='dayend')drawDayEnd();
  else if(screen==='howto')drawHowTo();
@@ -864,6 +1696,9 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+/* Kait debug/test (headless): tidak dipakai gameplay */
+try{window.__KASIR={get S(){return S},get G(){return G},get screen(){return screen},get buttons(){return buttons},get scrollY(){return scrollY},get scrollMax(){return scrollMax},
+ startDay,newCustomer,ITEMS,CASHIER_SKINS,STORE_SKINS,EXPANSIONS,EMPLOYEES,TITLES,FRAMES,STR,t,moodStage,buyExpansion,buyEmployee,vipLevel,vipPoints,titlesOwned,priceOf,dayConfig,areaUnlocked,drawShop,drawProfile,scrollBy,handleBtn,updatePlay,beltItems,scanItem,exportCode,importCode};}catch(e){}
 </script>
 </body>
 </html>
